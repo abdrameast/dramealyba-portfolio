@@ -7,6 +7,7 @@ Référence de non-régression de la refonte « metalab ». Chaque fonctionnalit
 - **Après la phase 2** : 18 tests, dont 17 verts et 1 `todo`.
 - **Après les correctifs A1 et A2** : 20 tests, dont 19 verts et 1 `todo`.
 - **Après la phase 3** : 21 tests, dont 20 verts et 1 `todo`.
+- **Après la phase 4** : 22 tests, dont 21 verts et 1 `todo`.
 - Les anomalies constatées avant refonte sont listées à la fin du document (section 5), avec la phase où elles seront traitées.
 
 ---
@@ -45,12 +46,12 @@ Le smoke test **ne contacte jamais Formspree** : il intercepte la requête et si
 | **Manifeste mot à mot** | `#manifesto-text`, `.accent`, découpage en `span.w` / `.lit` | Découpe en mots au chargement ; allumage au défilement (`scrub`), ou tout allumé si GSAP est absent ou en mouvement réduit. |
 | **Barres de compétences** | `.bar__fill[data-pct]` (6 barres) | Largeur posée en JS à l'entrée dans l'écran, ou d'office en mouvement réduit. |
 | **Hero 3D et repli** | `#hero-canvas` (module `hero3d.js`, Three 0.160), `.hero__fallback`, `.failed`, `body.no-webgl` | Nœud torique persimmon ; parallaxe au pointeur ; qualité réduite sous 760 px ; rendu sauté hors écran (IntersectionObserver) ; pose fixe en mouvement réduit ; en cas d'échec WebGL, forme CSS animée. |
-| **Menu mobile** | `#burger` (`.nav__burger`), `#menu` (`.menu`, `.open`), liens numérotés 01–07, `.menu__foot` | Sous 760 px : le burger ouvre et ferme un panneau plein écran, et son icône change (`innerHTML`). Lenis est arrêté pendant l'ouverture. Un lien ferme le menu puis défile vers la section. |
+| **Menu overlay** (phase 4, 5 pages) | `#burger` (bouton « Menu » ↔ « Fermer », `aria-controls="menu"`, `aria-expanded`), `#menu` (`.menu`, `.open`, `data-lenis-prevent`), `.menu__links` (liens 01–07), `.menu__projects` (`.menu__pill`, `aria-current` sur le projet courant), `.menu__card`, `.menu__foot`, `html.menu-open` ; `core/nav.js` | Plein écran en thème inversé, à toutes les largeurs (desktop en 3 colonnes). Focus sur le premier lien puis piégé (bouton Fermer ↔ éléments du menu) ; fermeture par le bouton, Échap ou un lien, avec retour du focus au bouton ; reste de la page `inert` ; défilement verrouillé (Lenis arrêté). Sans JS (`nojs.css`) : navigation en ligne en haut de page. |
 | **Ancres et défilement fluide** | interception de `a[href^="#"]`, `scrollToTarget` (Lenis `scrollTo`, `offset: -10`) | Instance Lenis 1.0.42 **partagée** (`assets/js/core/lenis.js`, depuis la phase 2) : `lerp: .1`, défilement natif au toucher, désactivée en mouvement réduit, synchronisée avec `ScrollTrigger.update` par `gsap.ticker`. |
-| **Nav, progression, lien actif, retour en haut** | `#nav` (`.nav.scrolled` au-delà de **40 px**), `.nav__links a.active`, `.scroll-progress`, `#scroll-top.show` (au-delà de 600 px) | La barre de progression suit le défilement (`scaleX`). Le lien actif suit la position. |
+| **Nav, progression, lien actif, retour en haut** | `#nav` (`.scrolled` au-delà de **80 px**, `.light` / `.dark` selon la section survolée), `[data-clock]`, `.nav__theme` (`aria-pressed`), `.nav__contact`, `.nav__cta`, sections `main > [data-theme]` et `footer[data-theme]`, lien actif `#menu .menu__links a.active` (`aria-current`), `.scroll-progress`, `#scroll-top.show` (au-delà de 600 px) ; `core/nav.js`, `core/theme.js` | Barre transparente en haut, pilule de verre au défilement (pleine largeur moins les marges sur mobile) ; horloge de Paris ; thème clair / sombre mémorisé (effet visible limité au menu tant que les sections ne sont pas refondues). |
 | **Révélations** | `[data-reveal]` (`left`, `right`, `scale` ou vide) → `revealBlocks` (`core/motion.js`), garde `html.anim`, `.is-revealed` à la fin ; `[data-hero]` → intro du hero | Montée y 90 → 0 en 0,8 s, décalage plafonné à 0,6 s par lot, blocs déjà dépassés affichés aussitôt ; décalage horizontal (`left` / `right`) à partir de 1024 px seulement. États cachés uniquement sous `html.anim`. |
 | **Primitives d'animation** (phase 3) | `[data-mask]` (`card`, `angled`, `row`, `cross`) > `.mask__inner`, `[data-mask-caption]`, `[data-mask-hover]`, `.is-revealed` ; `[data-split]` → `.split-line` / `.split-line__inner` / `.split-sr` | MaskReveal au défilement (défaut, `card`, `angled`) ou au survol (`row`, `cross`, visibles d'office au toucher) ; titres montant ligne par ligne, HTML d'origine restauré à la fin. Démonstration : section À propos (titres, portrait). |
-| **Curseur personnalisé** | `.cursor`, `.cursor--ring`, `body.cursor-hover`, `[data-cursor]` | Desktop à pointeur fin uniquement. L'anneau suit la souris avec interpolation (0.18). Masqué si `(hover: none), (pointer: coarse)`. |
+| **Curseur à états** (phase 4, 5 pages) | `.cursor`, `.cursor--ring` (`data-state` : `DEFAULT`, `FOCUS`, `TEXT`, `VIDEO`, `DRAG`, `HIDDEN`), `.cursor__label`, `[data-cursor]`, `[data-cursor-text]`, `html.has-cursor` ; `core/cursor.js` | Desktop à pointeur fin uniquement, hors mouvement réduit ; apparaît au premier mouvement ; interpolation 0,18 ; masqué au-dessus de `#minitrack-app`, dans les champs et en plein écran de la démo. Le curseur natif reste affiché. |
 | **Boutons magnétiques** | `.btn`, `.icon-btn` | Desktop uniquement, hors mouvement réduit : `transform` inline au survol. |
 | **Bandeau défilant** | `.marquee`, `.marquee__track` (`aria-hidden`) | Animation CSS ; coupée en mouvement réduit. |
 | **Année du footer** | `#year` | Injectée en JS. |
@@ -61,7 +62,7 @@ Le smoke test **ne contacte jamais Formspree** : il intercepte la requête et si
 |---|---|---|
 | **Galerie fenêtrée** (Askills, ERP, Borne) | `[data-gallery]`, `.pd-window__body img` (`.active`), `.pd-thumb[data-title]` (boutons), `.pd-window__title` | 4 images par galerie. Une vignette affiche l'image et met à jour le titre. Défilement automatique toutes les 6 s, en pause au survol, coupé en mouvement réduit. Le script ne gère que le **premier** `[data-gallery]` de la page. |
 | **Révélations** | `[data-reveal]` → `.in` (IntersectionObserver), garde `html.pd-anim` | Sans JS ou en mouvement réduit : tout est visible. |
-| **Nav, progression, retour en haut** | `#nav.nav--on-dark` (`.scrolled` au-delà de 40 px), `.scroll-progress`, `#scroll-top` (`href="#"`, routé par Lenis s'il est actif) | **Lenis partagé depuis la phase 2** ; pas de GSAP, **pas de menu** sur ces pages. Sous 760 px, seuls le nom et le bouton « ← Projets » restent visibles. |
+| **Nav, menu, progression, retour en haut** | Nav et menu communs (voir 2.1), « ← Projets » (`.nav__back`, dès 768 px) et « Retour aux projets » dans le menu ; `.scroll-progress`, `#scroll-top` (`href="#"`, routé par Lenis s'il est actif) | **Menu complet à toutes les largeurs depuis la phase 4** (A8) ; nav sombre sur le héros, claire sur le contenu ; Lenis partagé ; pas de GSAP. |
 | **Fil d'Ariane et retours** | `.pd-breadcrumb`, liens `index.html#projects` | — |
 
 ### 2.3 Page SysTrack et MiniTrack (`portfolio-details-systrack.html`, `assets/js/minitrack.js`, `assets/css/minitrack.css`, `assets/js/csv.js`)
@@ -102,8 +103,9 @@ Le smoke test **ne contacte jamais Formspree** : il intercepte la requête et si
 | A3 | 🤖 Badge « En recherche active d'alternance » et CTA « Voir mes projets » visibles sans défiler | ✓ | ✓ |
 | A4 | 🤖 La machine à écrire tape un libellé | ✓ | ✓ |
 | A5 | 🤖 Hero 3D affiché (ou repli CSS si WebGL est indisponible). Manuel : désactiver WebGL (`edge://flags`, *WebGL*) et vérifier le repli. | ✓ | ✓ |
-| A6 | 🤖 Desktop : liens de nav visibles. Clic sur « Parcours » → la section arrive sous la nav. | ✓ | — |
-| A7 | 🤖 Mobile : burger → menu plein écran ; lien « À propos » → menu fermé et section atteinte. Manuel : fond figé pendant l'ouverture. | — | ✓ |
+| A6 | 🤖 Menu → « Parcours » : menu fermé, section atteinte sous la nav | ✓ | ✓ |
+| A7 | 🤖 Menu (toutes largeurs) : ouverture, `aria-expanded`, focus dans le menu et piégé (30 tabulations), fond verrouillé et `inert`, cibles ≥ 44 px ; Échap ferme et rend le focus au bouton. Manuel : défilement du menu sur petit écran. | ✓ | ✓ |
+| A7 bis | 🤖 Nav : bouton Menu, « Me contacter » (desktop), horloge « PAR hh:mm » (≥ 400 px), pilule de verre au défilement, thème sombre au-dessus d'une section sombre, bascule de thème mémorisée | ✓ | ✓ |
 | A8 | 🤖 Onglets Parcours : Formation puis Expérience | ✓ | ✓ |
 | A9 | 🤖 Filtres : École = 2 cartes, Personnel = 1, Entreprise = 2, Tout = 5 | ✓ | ✓ |
 | A10 | 🤖 Après défilement complet : toutes les révélations visibles, manifeste entièrement allumé, barres remplies | ✓ | ✓ |
@@ -111,7 +113,7 @@ Le smoke test **ne contacte jamais Formspree** : il intercepte la requête et si
 | A12 | 🤖 Formulaire vide → validation native, aucun envoi | ✓ | ✓ |
 | A13 | 🤖 Formulaire rempli → « Envoi en cours… », puis succès et champs vidés (réponse simulée) ; erreur simulée → message d'erreur | ✓ | ✓ |
 | A14 | Manuel (phase 5 uniquement) : **un envoi réel** vers Formspree avec JS, et un **sans JS** (redirection Formspree) | ✓ | ✓ |
-| A15 | 🤖 Curseur personnalisé actif sur desktop, absent au toucher | ✓ | ✓ |
+| A15 | 🤖 Curseur : apparaît au mouvement, état FOCUS sur un lien, masqué au-dessus de MiniTrack ; absent au toucher et en mouvement réduit | ✓ | ✓ |
 | A16 | Manuel : la barre de progression avance ; le lien actif de la nav suit la section ; la nav prend son fond après le premier défilement | ✓ | ✓ |
 
 ### 3.2 Pages projets (Askills, AutoManage ERP, Borne)
@@ -178,6 +180,7 @@ Les 31 `ÉCART` sont les écarts aux cibles de la refonte : champs < 16 px, cibl
 |---|---|---|
 | Départ | 277 OK · 15 ÉCHEC · 31 ÉCART · 12 INFO | — |
 | Correctifs A1 + A2 | 308 OK · **5 ÉCHEC** · 27 ÉCART · 12 INFO | A1 et A2 résolus aux 4 largeurs, avec et sans JS ; envoi simulé (succès et erreur) toujours correct. Restent A3 (Borne, 2) et A4 (débordement transitoire, 3). |
+| 4. Habillage commun | 467 OK · **2 ÉCHEC** · 23 ÉCART | Nav, menu (ouverture, focus piégé, Échap, lien), pilule, thème par section, horloge, bascule de thème et curseur validés aux 4 largeurs et sur les 5 pages ; repli sans JS validé. Corrigés en route : piège à focus mobile, révélations des pages projets après un saut. Reste A3. |
 | 3. Primitives | 327 OK · **2 ÉCHEC** · 27 ÉCART · 12 INFO | A4 corrigé aux 4 largeurs. Primitives neutres après lecture (masque sans `clip-path` ni `transform`, titres restaurés à l'identique du HTML source), inactives en mouvement réduit et sans JS. Reste A3 (Borne). |
 | 2. Fondations | 298 OK · 15 ÉCHEC · 27 ÉCART · 12 INFO | Mêmes 15 `ÉCHEC` (A1 à A4), aucun nouveau. `data-lenis-prevent` corrigé (−4 `ÉCART`). Nouveaux contrôles tous verts : Lenis actif sur les pages projets, arrêté pendant le plein écran puis relancé, molette interne à la démo (240 px, page immobile), pas de Lenis en mouvement réduit. |
 
@@ -192,16 +195,16 @@ Les 31 `ÉCART` sont les écarts aux cibles de la refonte : champs < 16 px, cibl
 | **A3** | 🟠 Visible | **Page Borne : débordement horizontal ≤ 414 px.** La page fait 461 px de large et le téléphone la dézoome. | Long `<code>` insécable (`Application.Current.Resources[…]`) dans un titre `h4`. | Phase 6 (gabarit projets) : `overflow-wrap: anywhere` sur le code. |
 | **A4** | ✅ Corrigé (phase 3) | Accueil : débordement horizontal **transitoire** jusqu'à la révélation du formulaire (page à 410 px pour 390 px, 380 px pour 360 px, 770 px pour 768 px). | Le bloc du formulaire (`[data-reveal="right"]`) partait de `translateX(40px)`. | Décalage horizontal réservé aux écrans de 1024 px et plus ; en dessous, montée verticale. Les masques rognent aussi leur contenu agrandi (`overflow: hidden` pendant la révélation). |
 | **A5** | 🟡 Mobile | Champs du formulaire à 15,2 px et champs MiniTrack à 13 px : iOS zoome au focus. | `font-size: .95rem` et tailles MiniTrack. | Phase 5 (formulaire) et phase 7 (`minitrack.css`, `/* mobile */`). |
-| **A6** | 🟡 Mobile | Cibles tactiles < 44 px : onglets Parcours (36 px de haut), filtres (37 px), liens de nav en tablette, liens du footer. | Tailles de boutons actuelles. | Phases 4 et 5 (`--btn-h: 2.75rem`). |
-| **A7** | 🟡 A11y | Menu mobile : pas d'`aria-expanded`, pas de fermeture par Échap, pas de piège de focus, pas de `data-lenis-prevent`. | — | Phase 4 (menu overlay). |
-| **A8** | 🟡 Mobile | Pages projets : **aucun menu sous 760 px** (seulement le nom et « ← Projets »). | Liens de nav masqués sous 760 px ; aucun burger ni `#menu` dans le HTML des pages projets. | Phases 4 et 6 (nav commune + menu). |
+| **A6** | 🟡 Mobile (en partie corrigé) | Cibles tactiles < 44 px : onglets Parcours (36 px de haut), filtres (37 px), liens du footer. Nav et menu : corrigés en phase 4 (44 px minimum). | Tailles de boutons actuelles. | Phase 5 (`--btn-h: 2.75rem`). |
+| **A7** | ✅ Corrigé (phase 4) | Menu mobile : pas d'`aria-expanded`, pas de fermeture par Échap, pas de piège de focus, pas de `data-lenis-prevent`. | — | Menu overlay accessible : `aria-expanded`, focus piégé et rendu, Échap, `inert`, `data-lenis-prevent`. |
+| **A8** | ✅ Corrigé (phase 4) | Pages projets : **aucun menu sous 760 px** (seulement le nom et « ← Projets »). | Pas de burger ni de `#menu` dans le HTML des pages projets. | Même nav et même menu sur les 5 pages. |
 | **A9** | 🟡 Sans JS | Ligne de rôle du hero vide (`#typed` rempli en JS), barres de compétences vides (largeur posée en JS), burger sans effet, année du footer vide. | Contenu injecté par JS. | Phase 5 : premier libellé écrit dans le HTML, barres remplies par défaut, état « fermé » du menu réservé à `html.anim`. |
 | **A10** | 🟢 Mineur | Mouvement réduit : la machine à écrire continue de taper (la cible : figée sur le premier libellé). | — | Phase 5. |
 | **A11** | 🟢 A11y | Onglets Parcours sans motif ARIA complet (`role="tab"`, `aria-selected`, `aria-controls`, flèches). Messages du formulaire sans `role="status"` / `aria-live`. Pas de lien « Aller au contenu ». | — | Phases 5 et 9. |
 | **A12** | ✅ Corrigé (phase 2) | `#minitrack-app` sans `data-lenis-prevent`. | — | `data-lenis-prevent` posé en même temps que l'arrivée de Lenis sur les pages projets. |
 | **A13** | 🟢 Perf | `hero3d.js` : boucle `requestAnimationFrame` permanente (rendu sauté hors écran), pas de pause sur `visibilitychange`. | — | Phase 5. |
 | **A14** | 🟢 SEO | Askills, ERP et Borne sans `keywords` ni Open Graph ; `og:image` en chemin relatif ; pas de `theme-color` ; pas de `viewport-fit=cover`. | — | Phase 9 (et `viewport-fit` dès la phase 2). |
-| **A15** | ℹ️ | `.nav.scrolled` à 40 px (cible : environ 80 px). Le script de galerie ne gère qu'un `[data-gallery]` par page. Le défilement auto n'a pas de pause au toucher ni au focus. L'anneau du curseur reste visible dans le coin haut gauche tant que la souris n'a pas bougé. | — | Phases 4 et 6. |
+| **A15** | ℹ️ (en partie corrigé) | Corrigé en phase 4 : `.nav.scrolled` à 80 px et curseur qui n'apparaît qu'au premier mouvement. Reste : le script de galerie ne gère qu'un `[data-gallery]` par page ; le défilement auto n'a pas de pause au toucher ni au focus. | — | Phase 6. |
 | **A16** | 🟡 Lisibilité | À 1440 × 900, le nœud 3D passe **sous la fin du paragraphe du hero** (« et logicielles », « production — avec ») et sous les liens « Projets » et « Services » de la nav : texte gris sur orange, contraste insuffisant. | Canvas à droite sur 835 px de large, nœud plus large que sa colonne. | Phase 5 (composition du hero, nœud ré-éclairé en sombre). |
 | **A17** | 🟢 A11y | MiniTrack : le tiroir du panier **fermé reste focalisable** (simplement translaté hors de la démo). Une tabulation, ou un `scrollIntoView`, peut faire défiler horizontalement `#minitrack-app` (`overflow: hidden`) : la barre latérale sort à gauche et le tiroir dépasse à droite. Vu en vérifiant A1, préexistant. | `.mt-drawer { transform: translateX(100%) }` sans `visibility: hidden` à l'état fermé. | Phase 7, à arbitrer : correctif CSS dans `minitrack.css` (masquer le tiroir fermé après sa transition), puisque `minitrack.js` n'est pas modifiable. |
 

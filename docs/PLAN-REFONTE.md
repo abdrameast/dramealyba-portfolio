@@ -126,9 +126,29 @@ Partout ailleurs, `[data-reveal]` passe à la nouvelle implémentation. Les vari
 | **Thème** *(nouveau)* | — | Bascule dans la nav ; `localStorage` dans un `try/catch` ; `prefers-color-scheme` comme valeur initiale ; classe posée tôt sur `<html>` par un **script externe** (pas d'inline, CSP oblige). | Identique. |
 | **Pages projets** : nav sans burger ni menu sous 760 px (**A8**) | `#nav`, « ← Projets » | **Même nav et même menu que l'accueil**, avec le bouton retour « ← Projets » et la pilule CV. | Menu complet accessible (corrige A8). |
 
-**Compromis à valider** :
-- La pilule de nav utilise `backdrop-filter`. Elle n'est **pas** un ancêtre de `#minitrack-app`, donc sans risque pour la démo.
-- En revanche, la nav doit **disparaître sous `body.mt-locked`**, ce qui corrige **A1** si ce n'est pas déjà fait.
+**Livré en phase 4** (`core/nav.js`, `core/theme.js`, `core/cursor.js`, `nojs.css`, CSS d'habillage dans `portfolio.css`) :
+- **Nav (5 pages)** :
+  - pilule « Menu » ↔ « Fermer » (`#burger`, deux libellés empilés et une icône qui devient une croix) ;
+  - nom au centre ; horloge « PAR 18:46 » (Europe/Paris) avec point « Disponible » ;
+  - bascule de thème ; contact ; « Me contacter » à partir de 1024 px ; « ← Projets » sur les pages projets ;
+  - barre transparente en haut, pilule de verre à partir de 80 px (`max(52vw, 46rem)`, `0.6s` en `power3.out`).
+- **Mobile** : pilule pleine largeur moins les marges, 48 px, avec Menu, nom et contact ; horloge à partir de 400 px.
+- **Thème par section** : la nav prend le thème de la section qu'elle survole (`main > [data-theme]`, `footer[data-theme]`, IntersectionObserver sur une bande de quelques pixels). Un calcul synchrone au chargement évite tout flash.
+- **Menu (5 pages, A8 corrigée)** :
+  - thème inversé ; liens 01–07 en Fraunces 300 ; pilules projets, le projet courant portant `aria-current` ;
+  - cartes « SysTrack — démo jouable » et LinkedIn ; coordonnées ; « Retour aux projets » sur les pages projets ;
+  - desktop en 3 colonnes (liens | fenêtre 30 vw | cartes), qui glissent depuis les bords avec un décalage de 0,08 s ;
+  - mobile en une colonne `100dvh`, défilable, toutes les cibles à 44 px minimum.
+- **Accessibilité du menu (A7 corrigée)** : `aria-expanded` et `aria-label` tenus à jour ; focus placé sur le premier lien puis piégé (Tab, Maj+Tab) ; fermeture par Échap, par le bouton ou par un lien, avec retour du focus au bouton ; reste de la page `inert` ; défilement verrouillé (Lenis arrêté, `html.menu-open`).
+- **Curseur (5 pages)** : anneau de 6rem à l'échelle 1, interpolation 0,18. États `DEFAULT`, `FOCUS`, `TEXT` (`[data-cursor-text]`), `VIDEO`, `DRAG` ; état `HIDDEN` au-dessus de `#minitrack-app`, dans les champs, en plein écran de la démo et hors de la fenêtre. Il apparaît au premier mouvement (A15) et n'existe ni au toucher ni en mouvement réduit. `mix-blend-mode: difference` : lisible sur fond clair comme sombre. Le curseur natif est conservé.
+- **Sans JS** : `<noscript>` charge `nojs.css`. Le menu devient une navigation en ligne en haut de page, le bouton Menu (inopérant) disparaît et la barre devient opaque.
+
+**Arbitrages (la fonction gagne)** :
+- **Bascule de thème** : elle fonctionne (classe sur `<html>`, choix mémorisé, `prefers-color-scheme` au départ, `aria-pressed`). Tant que les sections gardent leur design d'origine, son effet visible se limite au menu (thème inversé) ; la nav et le curseur suivent la section survolée. Les sections suivront le thème au fil de leur refonte (phases 5 et 6). Il faudra alors appliquer le thème avant le premier affichage (script externe dans `<head>`) pour éviter un flash.
+- **Fenêtre du menu** : forme persimmon décorative plutôt que le canvas 3D réellement rétréci. Déplacer le contexte WebGL dans le menu serait coûteux et fragile.
+- **CV** : pilule de nav et carte du menu ajoutées en phase 5, avec le fichier (un lien vers un PDF absent casserait le test des liens).
+- **`viewport-fit=cover`** : reporté à la **phase 7**, avec les zones sûres du plein écran MiniTrack (`minitrack.css`). La nav, le menu et le retour en haut ont déjà leurs `env(safe-area-inset-*)`, sans effet tant que le meta n'est pas posé.
+- La pilule utilise `backdrop-filter` ; elle n'est pas un ancêtre de `#minitrack-app`. En plein écran, la démo passe au-dessus de la nav (A1 corrigée).
 
 ---
 
@@ -233,9 +253,9 @@ Libellés accessibles « PDF · 77 Ko ». Jamais d'`<iframe>`, d'`<object>` ni d
 | 1. Audit ✅ | `docs/INVENTAIRE-FONCTIONNEL.md`, `docs/PLAN-REFONTE.md`, `docs/captures/avant/`, `tests/caracterisation.test.mjs`, `scripts/smoke.mjs`, `package.json` | — (constat) | `npm test` vert, smoke de départ consigné |
 | 2. Fondations ✅ | `tokens.css`, `motion.css`, `core/motion.js`, `core/lenis.js`, `portfolio.js`, `portfolio-details.js`, `build.mjs`, les 5 pages (`<link>`, polices, scripts) | A12 | Site inchangé fonctionnellement |
 | 3. Primitives ✅ | `motion.css`, `core/motion.js`, `portfolio.js` (révélations), `index.html` (À propos) | A4 | Démo sur une section |
-| 4. Habillage | `core/nav.js`, `core/cursor.js`, `portfolio.css`, les 5 pages (nav, menu, `viewport-fit=cover` + zones sûres) | A6 (partiel), A7, A8, A15 (nav), viewport de A14 | Nav, menu, curseur, thème, desktop et mobile |
+| 4. Habillage ✅ | `core/nav.js`, `core/theme.js`, `core/cursor.js`, `nojs.css`, `portfolio.css`, `portfolio-details.css`, les 5 pages (nav, menu, curseur) | A6 (nav et menu), A7, A8, A15 (nav, curseur) | Nav, menu, curseur, thème, desktop et mobile |
 | 5. Accueil | `index.html`, `portfolio.css`, `portfolio.js`, `hero3d.js`, `assets/cv/`, `preview.mjs` | A5 (formulaire), A6, A9, A10, A11, A13, A16 | Formulaire testé en réel ; test CV vert |
 | 6. Projets | 4 pages, `portfolio-details.css`, `portfolio-details.js`, `core/transition.js` | A3, A15 (galerie) | Gabarit, galeries, transitions et repli |
-| 7. SysTrack | Cadre `.demo-*`, `minitrack.css` (`/* mobile */`) | A5 (MiniTrack), A17 | Checklist MiniTrack complète, desktop et mobile |
+| 7. SysTrack | Cadre `.demo-*`, `minitrack.css` (`/* mobile */`), les 5 pages (`viewport-fit=cover`) | A5 (MiniTrack), A17, viewport de A14 | Checklist MiniTrack complète, desktop et mobile |
 | 8. Intro | `index.html`, `core/intro.js`, `motion.css` | — | ≤ 2 s, une fois par session |
 | 9. Finitions | Partout | A11 (lien d'évitement), A14 | Lighthouse mobile : Perf ≥ 85, A11y ≥ 95, CLS < 0,05, LCP < 2,5 s ; vrais appareils |
