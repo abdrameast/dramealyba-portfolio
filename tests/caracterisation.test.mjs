@@ -1,0 +1,233 @@
+// Tests de caractérisation : ils figent les points d'accroche fonctionnels
+// (docs/INVENTAIRE-FONCTIONNEL.md) avant la refonte, en lisant le site
+// réellement publié (dist/). Zéro dépendance : analyse HTML/CSS par regex.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { access, readFile } from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = fileURLToPath(new URL("../", import.meta.url));
+const dist = path.join(root, "dist");
+execFileSync(process.execPath, [path.join(root, "scripts/build.mjs")]);
+
+const PAGES = {
+  home: "index.html",
+  askills: "portfolio-details.html",
+  erp: "portfolio-details-erp.html",
+  borne: "portfolio-details-borne.html",
+  systrack: "portfolio-details-systrack.html"
+};
+const GALLERY_PAGES = [PAGES.askills, PAGES.erp, PAGES.borne];
+const PROJECT_PAGES = [...GALLERY_PAGES, PAGES.systrack];
+const CV = "assets/cv/cv-aly-ba-drame.pdf";
+
+const cache = new Map();
+async function page(name) {
+  if (!cache.has(name)) cache.set(name, await readFile(path.join(dist, name), "utf8"));
+  return cache.get(name);
+}
+
+// Balises ouvrantes avec leurs attributs (commentaires HTML exclus).
+function tags(html) {
+  const result = [];
+  const clean = html.replace(/<!--[\s\S]*?-->/g, (c) => " ".repeat(c.length));
+  for (const m of clean.matchAll(/<([a-z][a-z0-9-]*)\b([^>]*)>/gi)) {
+    const attrs = {};
+    for (const a of m[2].matchAll(/([^\s=/>"']+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/g)) {
+      attrs[a[1].toLowerCase()] = a[2] ?? a[3] ?? a[4] ?? "";
+    }
+    result.push({ tag: m[1].toLowerCase(), attrs, index: m.index });
+  }
+  return result;
+}
+const hasClass = (t, c) => (t.attrs.class || "").split(/\s+/).includes(c);
+const byId = (list, id) => list.filter((t) => t.attrs.id === id);
+const byClass = (list, c) => list.filter((t) => hasClass(t, c));
+const byAttr = (list, a) => list.filter((t) => a in t.attrs);
+
+test("le formulaire de contact garde ses 4 champs requis, ses 3 messages et son envoi natif", async () => {
+  const html = await page(PAGES.home);
+  const start = html.indexOf('id="contact-form"');
+  assert.ok(start > 0, "#contact-form absent");
+  const form = tags(html.slice(html.lastIndexOf("<form", start), html.indexOf("</form>", start)));
+  const formTag = form[0];
+  assert.equal(formTag.tag, "form");
+  assert.equal(formTag.attrs.action, "https://formspree.io/f/xnjowgel");
+  assert.equal(formTag.attrs.method, "POST");
+  assert.equal(formTag.attrs["aria-describedby"], "contact-privacy");
+  assert.equal(byId(form, "contact-privacy").length, 1, "#contact-privacy doit être dans le formulaire");
+
+  for (const name of ["name", "email", "subject", "message"]) {
+    const fields = form.filter((t) => ["input", "textarea"].includes(t.tag) && t.attrs.name === name);
+    assert.equal(fields.length, 1, `champ ${name}`);
+    assert.ok("required" in fields[0].attrs, `champ ${name} requis`);
+    const id = fields[0].attrs.id;
+    assert.ok(id && form.some((t) => t.tag === "label" && t.attrs.for === id), `label du champ ${name}`);
+  }
+  assert.equal(form.find((t) => t.attrs.name === "email").attrs.type, "email");
+  for (const state of ["loading", "error", "success"]) {
+    assert.equal(form.filter((t) => hasClass(t, "form__msg") && hasClass(t, state)).length, 1, `.form__msg.${state}`);
+  }
+  assert.equal(form.filter((t) => t.tag === "button" && t.attrs.type === "submit").length, 1, "button[type=submit]");
+});
+
+test("l'accueil garde tous ses points d'accroche fonctionnels", async () => {
+  const list = tags(await page(PAGES.home));
+  for (const id of ["burger", "menu", "typed", "manifesto-text", "hero-canvas", "scroll-top", "nav", "contact-form"]) {
+    assert.equal(byId(list, id).length, 1, `#${id}`);
+  }
+  for (const c of ["hero__fallback", "caret", "scroll-progress", "parcours__tab", "proj__filter", "proj-card", "bar__fill"]) {
+    assert.ok(byClass(list, c).length > 0, `.${c}`);
+  }
+  assert.equal(byId(list, "hero-canvas")[0].tag, "canvas");
+
+  // Onglets Parcours : chaque onglet pilote une frise existante.
+  const tabs = byAttr(list, "data-tab");
+  const timelines = byAttr(list, "data-timeline").map((t) => t.attrs["data-timeline"]);
+  assert.ok(tabs.length >= 2, "[data-tab]");
+  assert.ok(list.some((t) => t.attrs.role === "tablist"), 'role="tablist"');
+  for (const tab of tabs) {
+    assert.ok(hasClass(tab, "parcours__tab"), ".parcours__tab[data-tab]");
+    assert.ok(timelines.includes(tab.attrs["data-tab"]), `[data-timeline="${tab.attrs["data-tab"]}"]`);
+  }
+
+  // Filtres projets : « all » plus des catégories portées par les cartes.
+  const filters = byAttr(list, "data-filter").map((t) => t.attrs["data-filter"]);
+  const cats = byAttr(list, "data-cat");
+  assert.ok(filters.includes("all"), '[data-filter="all"]');
+  assert.ok(cats.length >= 4 && cats.every((t) => hasClass(t, "proj-card")), ".proj-card[data-cat]");
+  for (const f of filters.filter((f) => f !== "all")) {
+    assert.ok(cats.some((t) => t.attrs["data-cat"] === f), `aucune carte pour le filtre ${f}`);
+  }
+
+  // Barres de compétences : un pourcentage valide sur chaque barre.
+  for (const bar of byClass(list, "bar__fill")) {
+    const pct = Number(bar.attrs["data-pct"]);
+    assert.ok(Number.isFinite(pct) && pct >= 0 && pct <= 100, `data-pct invalide : ${bar.attrs["data-pct"]}`);
+  }
+});
+
+test("les galeries des pages projets gardent leur structure (fenêtre, vignettes, titre)", async () => {
+  for (const name of GALLERY_PAGES) {
+    const html = await page(name);
+    const list = tags(html);
+    const gallery = byAttr(list, "data-gallery");
+    assert.equal(gallery.length, 1, `[data-gallery] sur ${name}`);
+    const start = gallery[0].index;
+    const body = byClass(list, "pd-window__body").find((t) => t.index > start);
+    const thumbsBox = byClass(list, "pd-thumbs").find((t) => t.index > start);
+    assert.ok(body && thumbsBox, `.pd-window__body et .pd-thumbs sur ${name}`);
+    const slides = list.filter((t) => t.tag === "img" && t.index > body.index && t.index < thumbsBox.index);
+    const thumbs = byClass(list, "pd-thumb");
+    assert.ok(slides.length >= 2, `au moins 2 images sur ${name}`);
+    assert.equal(thumbs.length, slides.length, `une vignette par image sur ${name}`);
+    assert.ok(thumbs.every((t) => t.tag === "button" && t.attrs["data-title"]), `.pd-thumb[data-title] sur ${name}`);
+    assert.ok(slides.every((t) => t.attrs.alt), `alt des images de galerie sur ${name}`);
+    assert.ok(byClass(list, "pd-window__title").some((t) => t.index > start), `.pd-window__title sur ${name}`);
+  }
+});
+
+test("les pages projets gardent leurs révélations, leur progression et le retour en haut", async () => {
+  for (const name of PROJECT_PAGES) {
+    const list = tags(await page(name));
+    assert.ok(byAttr(list, "data-reveal").length > 0, `[data-reveal] sur ${name}`);
+    assert.equal(byId(list, "scroll-top").length, 1, `#scroll-top sur ${name}`);
+    assert.equal(byId(list, "nav").length, 1, `#nav sur ${name}`);
+    assert.ok(byClass(list, "scroll-progress").length, `.scroll-progress sur ${name}`);
+    assert.ok(list.some((t) => t.tag === "script" && t.attrs.src === "assets/js/portfolio-details.js"), name);
+  }
+});
+
+test("la page SysTrack garde la démo MiniTrack, son ancre et sa notice", async () => {
+  const html = await page(PAGES.systrack);
+  const list = tags(html);
+  assert.equal(byId(list, "minitrack").length, 1, "#minitrack");
+  const app = byId(list, "minitrack-app");
+  assert.equal(app.length, 1, "#minitrack-app");
+  assert.ok(hasClass(app[0], "mt"), "#minitrack-app.mt");
+  assert.equal(app[0].attrs.role, "application");
+  assert.ok(app[0].attrs["data-theme"], "#minitrack-app[data-theme]");
+  assert.ok(byId(list, "minitrack")[0].index < app[0].index, "#minitrack-app est dans #minitrack");
+  assert.match(html, /sans connexion/);
+  assert.match(html, /<noscript>[\s\S]+?<\/noscript>/);
+  assert.ok(list.some((t) => t.tag === "script" && t.attrs.type === "module" && t.attrs.src === "assets/js/minitrack.js"));
+  assert.ok(list.some((t) => t.tag === "link" && t.attrs.href === "assets/css/minitrack.css"));
+});
+
+test("chaque page autorise le zoom et garde un viewport mobile correct", async () => {
+  for (const name of Object.values(PAGES)) {
+    const metas = tags(await page(name)).filter((t) => t.tag === "meta" && t.attrs.name === "viewport");
+    assert.equal(metas.length, 1, `meta viewport sur ${name}`);
+    const content = metas[0].attrs.content.replace(/\s+/g, "");
+    assert.match(content, /width=device-width/, name);
+    assert.match(content, /initial-scale=1/, name);
+    assert.doesNotMatch(content, /user-scalable=(no|0)|maximum-scale=1(?:\.0)?(?:,|$)/, name);
+  }
+});
+
+test("chaque page garde ses métadonnées SEO de base", async () => {
+  for (const name of Object.values(PAGES)) {
+    const html = await page(name);
+    assert.match(html, /<html lang="fr">/, `lang="fr" sur ${name}`);
+    assert.match(html, /<title>[^<]{10,}<\/title>/, `title sur ${name}`);
+    assert.match(html, /<meta\s+name="description"\s+content="[^"]{30,}"/, `description sur ${name}`);
+    assert.ok(tags(html).filter((t) => t.tag === "img").every((t) => "alt" in t.attrs), `alt sur ${name}`);
+  }
+  const home = await page(PAGES.home);
+  for (const meta of ['name="keywords"', 'property="og:title"', 'property="og:description"', 'property="og:image"']) {
+    assert.ok(home.includes(meta), `${meta} sur l'accueil`);
+  }
+});
+
+test("chaque ancre locale mène à un id existant (y compris entre pages)", async () => {
+  for (const name of Object.values(PAGES)) {
+    const html = await page(name);
+    for (const [, target, fragment] of html.matchAll(/href="([^"#:]*)#([^"]+)"/g)) {
+      const destination = target ? path.posix.join(path.posix.dirname(name), target) : name;
+      assert.ok(Object.values(PAGES).includes(destination), `${name} → ${target}`);
+      assert.ok((await page(destination)).includes(`id="${fragment}"`), `${name} → ${target}#${fragment}`);
+    }
+  }
+  assert.match(await page(PAGES.home), /href="portfolio-details-systrack\.html#minitrack"/);
+});
+
+test("les CSS publics gardent la racine à 16 px, isolent MiniTrack et n'ont d'états cachés que sous .anim", async () => {
+  const sheets = tags(await page(PAGES.systrack))
+    .filter((t) => t.tag === "link" && t.attrs.rel === "stylesheet" && t.attrs.href.startsWith("assets/css/"))
+    .map((t) => t.attrs.href);
+  assert.ok(sheets.length >= 3);
+  for (const sheet of sheets) {
+    const css = (await readFile(path.join(dist, sheet), "utf8")).replace(/\/\*[\s\S]*?\*\//g, "");
+    for (const [, selectors, body] of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+      for (const selector of selectors.split(",").map((s) => s.trim())) {
+        if (/^html$/i.test(selector)) {
+          const size = body.match(/font-size\s*:\s*([^;]+)/);
+          assert.ok(!size || /^(16px|100%|1rem)$/.test(size[1].trim()), `${sheet} : html { font-size: ${size?.[1]} }`);
+        }
+        if (sheet !== "assets/css/minitrack.css") {
+          assert.doesNotMatch(selector, /\.mt(?:[\s.:#[>+~-]|$)/, `${sheet} cible MiniTrack : ${selector}`);
+        }
+        if (/\[data-reveal/.test(selector) && /(?:^|;)\s*(?:opacity\s*:\s*0(?:[;\s]|$)|visibility\s*:\s*hidden)/.test(body)) {
+          assert.match(selector, /html\.(?:pd-)?anim\b/, `${sheet} : état caché hors .anim : ${selector}`);
+        }
+      }
+    }
+  }
+});
+
+test("le CV est publié et accessible depuis l'accueil et chaque page projet",
+  { todo: "Phase 5 : intégration du CV (spec 7.8)" }, async () => {
+    await access(path.join(dist, CV));
+    const links = (html) => tags(html).filter((t) => t.tag === "a" && t.attrs.href === CV);
+    const home = links(await page(PAGES.home));
+    assert.ok(home.length >= 4, `au moins 4 liens vers le CV sur l'accueil (${home.length})`);
+    assert.ok(home.some((t) => "download" in t.attrs), "un lien de téléchargement");
+    for (const name of PROJECT_PAGES) assert.ok(links(await page(name)).length >= 1, `lien CV sur ${name}`);
+    for (const name of Object.values(PAGES)) {
+      for (const a of links(await page(name)).filter((t) => t.attrs.target === "_blank")) {
+        assert.match(a.attrs.rel || "", /noopener/, `rel="noopener" sur ${name}`);
+      }
+    }
+  });
