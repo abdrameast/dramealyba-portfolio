@@ -1140,13 +1140,8 @@ body.cursor-hover .cursor--ring { width: 64px; height: 64px; border-color: var(-
 .scroll-top.show { opacity: 1; visibility: visible; transform: none; }
 .scroll-top:hover { background: var(--accent); }
 
-/* ------------------------------------------------------------------ */
-/*  Scroll reveal (applied only when GSAP active: html.anim)           */
-/* ------------------------------------------------------------------ */
-html.anim [data-reveal] { opacity: 0; transform: translateY(34px); }
-html.anim [data-reveal="left"] { transform: translateX(-40px); }
-html.anim [data-reveal="right"] { transform: translateX(40px); }
-html.anim [data-reveal="scale"] { transform: scale(0.94); }
+/* Révélations [data-reveal], masques [data-mask], titres [data-split] :
+   états de départ dans motion.css (toujours sous html.anim). */
 
 /* ------------------------------------------------------------------ */
 /*  Responsive                                                         */
@@ -1177,7 +1172,6 @@ html.anim [data-reveal="scale"] { transform: scale(0.94); }
 @media (prefers-reduced-motion: reduce) {
   * { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; scroll-behavior: auto !important; }
   .marquee__track { animation: none; }
-  html.anim [data-reveal] { opacity: 1 !important; transform: none !important; }
   .hero__fallback { opacity: 0.85; }
 }
 

@@ -47,6 +47,19 @@ const byId = (list, id) => list.filter((t) => t.attrs.id === id);
 const byClass = (list, c) => list.filter((t) => hasClass(t, c));
 const byAttr = (list, a) => list.filter((t) => a in t.attrs);
 
+// Sélecteurs d'une règle CSS, séparés par les virgules hors parenthèses (:not(a, b)).
+function splitSelectors(text) {
+  const parts = [];
+  let depth = 0, start = 0;
+  for (let i = 0; i < text.length; i++) {
+    if (text[i] === "(") depth++;
+    else if (text[i] === ")") depth--;
+    else if (text[i] === "," && depth === 0) { parts.push(text.slice(start, i)); start = i + 1; }
+  }
+  parts.push(text.slice(start));
+  return parts.map((p) => p.trim()).filter(Boolean);
+}
+
 test("le formulaire de contact garde ses 4 champs requis, ses 3 messages et son envoi natif", async () => {
   const html = await page(PAGES.home);
   const start = html.indexOf('id="contact-form"');
@@ -202,7 +215,7 @@ test("les CSS publics gardent la racine à 16 px, isolent MiniTrack et n'ont d'�
   for (const sheet of sheets) {
     const css = (await readFile(path.join(dist, sheet), "utf8")).replace(/\/\*[\s\S]*?\*\//g, "");
     for (const [, selectors, body] of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
-      for (const selector of selectors.split(",").map((s) => s.trim())) {
+      for (const selector of splitSelectors(selectors)) {
         if (/^html$/i.test(selector)) {
           const size = body.match(/font-size\s*:\s*([^;]+)/);
           assert.ok(!size || /^(16px|100%|1rem)$/.test(size[1].trim()), `${sheet} : html { font-size: ${size?.[1]} }`);
@@ -211,7 +224,8 @@ test("les CSS publics gardent la racine à 16 px, isolent MiniTrack et n'ont d'�
           // body.mt-locked est un état posé par la démo sur <body> : le lire est permis.
           assert.doesNotMatch(selector.replace(/body\.mt-locked\b/g, "body"), /\.mt(?:[\s.:#[>+~-]|$)/, `${sheet} cible MiniTrack : ${selector}`);
         }
-        if (/\[data-reveal/.test(selector) && /(?:^|;)\s*(?:opacity\s*:\s*0(?:[;\s]|$)|visibility\s*:\s*hidden)/.test(body)) {
+        const hides = /(?:^|;)\s*(?:opacity\s*:\s*0(?:[;\s]|$)|visibility\s*:\s*hidden|clip-path\s*:\s*polygon|transform\s*:\s*(?:translate|scale))/;
+        if (/\[data-(?:reveal|mask|split)|\.split-line|\.mask__inner/.test(selector) && hides.test(body)) {
           assert.match(selector, /html\.(?:pd-)?anim\b/, `${sheet} : état caché hors .anim : ${selector}`);
         }
       }
@@ -223,7 +237,7 @@ test("les CSS publics gardent la racine à 16 px, isolent MiniTrack et n'ont d'�
 async function cssRules(sheet) {
   const css = (await readFile(path.join(dist, sheet), "utf8")).replace(/\/\*[\s\S]*?\*\//g, "");
   return [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].flatMap(([, selectors, body]) =>
-    selectors.split(",").map((s) => [s.trim(), body]));
+    splitSelectors(selectors).map((s) => [s, body]));
 }
 
 test("les messages du formulaire restent masqués tant que le JS ne les affiche pas", async () => {
@@ -250,6 +264,48 @@ test("le cadre de MiniTrack ne piège pas le plein écran de la démo", async ()
       }
     }
   }
+});
+
+test("les primitives d'animation sont posées sur un DOM valide, et jamais autour de la démo", async () => {
+  const VARIANTS = new Set(["", "card", "angled", "row", "cross"]);
+  for (const name of Object.values(PAGES)) {
+    const html = await page(name);
+    const list = tags(html);
+    for (const mask of byAttr(list, "data-mask")) {
+      assert.ok(VARIANTS.has(mask.attrs["data-mask"]), `${name} : variante de masque inconnue « ${mask.attrs["data-mask"]} »`);
+      if (["row", "cross"].includes(mask.attrs["data-mask"])) continue;
+      // Le premier élément enfant doit être le .mask__inner (mis à l'échelle pendant la révélation).
+      const next = list.find((t) => t.index > mask.index);
+      assert.ok(next && hasClass(next, "mask__inner"), `${name} : [data-mask] sans .mask__inner en premier enfant`);
+    }
+    for (const split of byAttr(list, "data-split")) {
+      assert.ok(/^h[1-6]$|^p$/.test(split.tag), `${name} : [data-split] réservé aux titres et paragraphes (${split.tag})`);
+      assert.ok(!("data-reveal" in split.attrs), `${name} : [data-split] et [data-reveal] ne se cumulent pas`);
+    }
+    if (name === PAGES.systrack) {
+      // Aucun ancêtre animé (clip-path ou transform) autour de la démo : plein écran,
+      // modale et tiroir de MiniTrack en dépendent.
+      const app = byId(list, "minitrack-app")[0];
+      const VOID = new Set(["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"]);
+      const stack = [];
+      const clean = html.slice(0, app.index).replace(/<!--[\s\S]*?-->/g, "");
+      for (const [, closing, tag, attrs] of clean.matchAll(/<(\/?)([a-z][a-z0-9-]*)\b([^>]*)>/gi)) {
+        const lower = tag.toLowerCase();
+        if (closing) {
+          const at = stack.map((s) => s.tag).lastIndexOf(lower);
+          if (at >= 0) stack.length = at;
+        } else if (!VOID.has(lower) && !attrs.trim().endsWith("/")) {
+          stack.push({ tag: lower, attrs });
+        }
+      }
+      assert.ok(stack.some((s) => /\bid="minitrack"/.test(s.attrs)), "pile d'ancêtres cohérente (#minitrack attendu)");
+      for (const ancestor of stack) {
+        assert.doesNotMatch(ancestor.attrs, /\sdata-(?:mask|split|reveal)\b/, `ancêtre animé de #minitrack-app : <${ancestor.tag}${ancestor.attrs}>`);
+      }
+    }
+  }
+  const home = tags(await page(PAGES.home));
+  assert.ok(byAttr(home, "data-mask").length >= 1 && byAttr(home, "data-split").length >= 1, "démonstration des primitives sur l'accueil");
 });
 
 test("chaque page charge les fondations (jetons, mouvement, Lenis partagé) dans le bon ordre", async () => {

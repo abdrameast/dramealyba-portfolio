@@ -338,6 +338,22 @@ async function checkHome(browser, base, vp) {
   expect(scope, "révélations [data-reveal] toutes visibles après défilement", s1.hidden === 0, `${s1.hidden} encore masquées`);
   expect(scope, "manifeste découpé et allumé", s1.words > 5 && s1.lit === s1.words, `${s1.lit}/${s1.words} mots`);
   expect(scope, "barres de compétences remplies", s1.bars);
+  // Primitives (phase 3) : neutres une fois jouées, texte d'origine restauré.
+  const p = await run(page, `const source = new DOMParser().parseFromString(await (await fetch(location.pathname)).text(), "text/html");
+    const masks = $$("[data-mask]").filter((m) => !["row", "cross"].includes(m.dataset.mask));
+    const splits = $$("[data-split]");
+    return {
+      masks: masks.length, neutral: masks.filter((m) => m.classList.contains("is-revealed") && getComputedStyle(m).clipPath === "none"
+        && !m.getAttribute("style") && getComputedStyle(m.querySelector(".mask__inner")).transform === "none").length,
+      splits: splits.length, lines: $$(".split-line").length,
+      restored: splits.filter((el, i) => el.innerHTML === source.querySelectorAll("[data-split]")[i]?.innerHTML).length,
+      blocks: $$("[data-reveal]").filter((e) => e.getClientRects().length).length,
+      // Un transform résiduel n'est admis que s'il appartient à un effet lié au défilement (parallaxe).
+      blocksNeutral: $$("[data-reveal]").filter((e) => e.getClientRects().length && e.classList.contains("is-revealed")
+        && (!/translate|matrix/.test(e.style.transform) || window.gsap?.getTweensOf(e).some((t) => t.scrollTrigger))).length };`);
+  expect(scope, "MaskReveal : masques révélés puis neutres (ni clip-path ni transform)", p.masks > 0 && p.neutral === p.masks, `${p.neutral}/${p.masks}`);
+  expect(scope, "titres [data-split] : montée jouée et HTML d'origine restauré", p.splits > 0 && p.lines === 0 && p.restored === p.splits, `${p.restored}/${p.splits} restaurés, ${p.lines} lignes restantes`);
+  expect(scope, "blocs [data-reveal] révélés puis neutres", p.blocksNeutral === p.blocks, `${p.blocksNeutral}/${p.blocks}`);
   await overflowCheck(scope, page, vp, "aucun défilement horizontal (après révélations)");
   expect(scope, "bouton retour en haut affiché", s1.top);
   await tap(page, "#scroll-top", vp);
@@ -502,7 +518,8 @@ async function checkSysTrack(browser, base, vp) {
   expect(scope, "plein écran : aller-retour par le bouton", btn);
   await step("réinitialiser", `await act("nav", '[data-view="equipments"]'); await act("cart-add"); await act("reset"); await wait(300);
     return { ok: cart() === 0 && /réinitialis/i.test(toast()), detail: toast().slice(0, 70) };`);
-  const scroll = await run(page, `const y0 = scrollY; window.scrollBy(0, 400); await wait(300); return { moved: scrollY !== y0, overflow: getComputedStyle(document.body).overflow };`);
+  // Défilement instantané : en headless, un défilement « smooth » natif peut ne jamais démarrer.
+  const scroll = await run(page, `const y0 = scrollY; window.scrollBy({ top: 400, behavior: "instant" }); await wait(300); return { moved: scrollY !== y0, overflow: getComputedStyle(document.body).overflow };`);
   expect(scope, "page défilable après la démo", scroll.moved && scroll.overflow !== "hidden", `overflow ${scroll.overflow}`);
   await page.close();
 }
@@ -518,12 +535,15 @@ async function checkReduced(browser, base, vp) {
     anim: document.documentElement.classList.contains("anim"), lenis: document.documentElement.classList.contains("lenis"),
     hidden: $$("[data-reveal]").filter((e) => e.getClientRects().length && Number(getComputedStyle(e).opacity) < 0.99).length,
     bars: $$(".bar__fill").every((b) => b.style.width === b.dataset.pct + "%"),
-    lit: $$("#manifesto-text .w").every((w) => w.classList.contains("lit")), typedFrozen: t1 === $("#typed").textContent };`);
+    lit: $$("#manifesto-text .w").every((w) => w.classList.contains("lit")), typedFrozen: t1 === $("#typed").textContent,
+    primitives: $$(".split-line").length === 0 && $$("[data-mask]").every((m) => getComputedStyle(m).clipPath === "none"
+      && getComputedStyle(m.querySelector(".mask__inner") || m).transform === "none") };`);
   consoleCheck(scope, page);
   expect(scope, "pas de Lenis", !r.lenis);
   expect(scope, "contenu entièrement visible", !r.anim && r.hidden === 0, `${r.hidden} masqués`);
   expect(scope, "barres remplies d'office", r.bars);
   expect(scope, "manifeste entièrement allumé", r.lit);
+  expect(scope, "primitives inactives (ni découpage, ni masque)", r.primitives);
   expect(scope, "machine à écrire figée", r.typedFrozen, "", "ÉCART");
   await page.close();
 }
@@ -537,7 +557,9 @@ async function checkNoJs(browser, base, vp) {
     hidden: $$("[data-reveal], [data-hero]").filter((e) => e.getClientRects().length && Number(getComputedStyle(e).opacity) < 0.99).length,
     role: $("#typed").textContent.trim(), form: $("#contact-form").getAttribute("action") === "https://formspree.io/f/xnjowgel" && $("#contact-form").method === "post",
     msgs: $$(".form__msg").filter(shown).map((m) => m.className.split(" ").pop()), sections: $$("main section").filter(shown).length,
-    bars: $$(".bar__fill").filter((b) => b.getBoundingClientRect().width > 0).length, total: $$(".bar__fill").length };`);
+    bars: $$(".bar__fill").filter((b) => b.getBoundingClientRect().width > 0).length, total: $$(".bar__fill").length,
+    primitives: $$(".split-line").length === 0 && $$("[data-mask]").every((m) => getComputedStyle(m).clipPath === "none") };`);
+  expect(scope, "primitives inactives : masques et titres visibles tels quels", r.primitives);
   expect(scope, "accueil : tout le contenu visible", r.hidden === 0 && r.sections >= 7, `${r.hidden} masqués, ${r.sections} sections`);
   expect(scope, "formulaire en POST natif vers Formspree", r.form);
   expect(scope, "messages du formulaire masqués", r.msgs.length === 0, r.msgs.join(", "));

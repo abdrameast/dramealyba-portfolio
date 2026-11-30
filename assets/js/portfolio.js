@@ -4,7 +4,7 @@
    GSAP, ScrollTrigger et Lenis sont des scripts classiques en defer,
    exécutés avant ce module ; l'instance Lenis est partagée (core/lenis.js).
    ===================================================================== */
-import { reduced, isTouch } from "./core/motion.js";
+import { reduced, isTouch, revealBlocks, initMasks, initSplits } from "./core/motion.js";
 import { lenis } from "./core/lenis.js";
 
 (function () {
@@ -188,14 +188,11 @@ import { lenis } from "./core/lenis.js";
     gsap.registerPlugin(ScrollTrigger);
     document.documentElement.classList.add("anim");
 
-    // generic reveals
-    $$("[data-reveal]").forEach((el) => {
-      gsap.to(el, {
-        opacity: 1, x: 0, y: 0, scale: 1,
-        duration: 0.9, ease: "power3.out",
-        scrollTrigger: { trigger: el, start: "top 86%" },
-      });
-    });
+    // Primitives partagées (core/motion.js) : montée des blocs [data-reveal],
+    // MaskReveal [data-mask], titres montant ligne par ligne [data-split].
+    revealBlocks($$("[data-reveal]"));
+    initMasks($$("[data-mask]"));
+    initSplits($$("[data-split]"));
 
     // hero intro timeline (data-hero)
     const heroEls = $$("[data-hero]");
