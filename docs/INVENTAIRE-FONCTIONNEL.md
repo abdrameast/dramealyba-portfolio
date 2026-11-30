@@ -4,6 +4,7 @@ Référence de non-régression de la refonte « metalab ». Chaque fonctionnalit
 
 - **État de départ** : branche `refonte-metalab`, créée depuis `main` (`c600ad5`) le 30/11/2026. `npm test` : **6/6 verts** avant toute modification.
 - **Après la phase 1** : 16 tests, dont 15 verts et 1 `todo` (le CV, attendu en phase 5).
+- **Après la phase 2** : 18 tests, dont 17 verts et 1 `todo`.
 - Les anomalies constatées avant refonte sont listées à la fin du document (section 5), avec la phase où elles seront traitées.
 
 ---
@@ -43,7 +44,7 @@ Le smoke test **ne contacte jamais Formspree** : il intercepte la requête et si
 | **Barres de compétences** | `.bar__fill[data-pct]` (6 barres) | Largeur posée en JS à l'entrée dans l'écran, ou d'office en mouvement réduit. |
 | **Hero 3D et repli** | `#hero-canvas` (module `hero3d.js`, Three 0.160), `.hero__fallback`, `.failed`, `body.no-webgl` | Nœud torique persimmon ; parallaxe au pointeur ; qualité réduite sous 760 px ; rendu sauté hors écran (IntersectionObserver) ; pose fixe en mouvement réduit ; en cas d'échec WebGL, forme CSS animée. |
 | **Menu mobile** | `#burger` (`.nav__burger`), `#menu` (`.menu`, `.open`), liens numérotés 01–07, `.menu__foot` | Sous 760 px : le burger ouvre et ferme un panneau plein écran, et son icône change (`innerHTML`). Lenis est arrêté pendant l'ouverture. Un lien ferme le menu puis défile vers la section. |
-| **Ancres et défilement fluide** | interception de `a[href^="#"]`, `scrollToTarget` (Lenis `scrollTo`, `offset: -10`) | Lenis 1.0.42 (`duration: 1.1`), désactivé en mouvement réduit, synchronisé avec `ScrollTrigger.update`. |
+| **Ancres et défilement fluide** | interception de `a[href^="#"]`, `scrollToTarget` (Lenis `scrollTo`, `offset: -10`) | Instance Lenis 1.0.42 **partagée** (`assets/js/core/lenis.js`, depuis la phase 2) : `lerp: .1`, défilement natif au toucher, désactivée en mouvement réduit, synchronisée avec `ScrollTrigger.update` par `gsap.ticker`. |
 | **Nav, progression, lien actif, retour en haut** | `#nav` (`.nav.scrolled` au-delà de **40 px**), `.nav__links a.active`, `.scroll-progress`, `#scroll-top.show` (au-delà de 600 px) | La barre de progression suit le défilement (`scaleX`). Le lien actif suit la position. |
 | **Révélations** | `[data-reveal]` (`left`, `right`, `scale` ou vide) → GSAP, garde `html.anim` ; `[data-hero]` → intro du hero | Les états cachés n'existent que sous `html.anim`, ajoutée par JS seulement si GSAP est présent et sans mouvement réduit. |
 | **Curseur personnalisé** | `.cursor`, `.cursor--ring`, `body.cursor-hover`, `[data-cursor]` | Desktop à pointeur fin uniquement. L'anneau suit la souris avec interpolation (0.18). Masqué si `(hover: none), (pointer: coarse)`. |
@@ -57,7 +58,7 @@ Le smoke test **ne contacte jamais Formspree** : il intercepte la requête et si
 |---|---|---|
 | **Galerie fenêtrée** (Askills, ERP, Borne) | `[data-gallery]`, `.pd-window__body img` (`.active`), `.pd-thumb[data-title]` (boutons), `.pd-window__title` | 4 images par galerie. Une vignette affiche l'image et met à jour le titre. Défilement automatique toutes les 6 s, en pause au survol, coupé en mouvement réduit. Le script ne gère que le **premier** `[data-gallery]` de la page. |
 | **Révélations** | `[data-reveal]` → `.in` (IntersectionObserver), garde `html.pd-anim` | Sans JS ou en mouvement réduit : tout est visible. |
-| **Nav, progression, retour en haut** | `#nav.nav--on-dark` (`.scrolled` au-delà de 40 px), `.scroll-progress`, `#scroll-top` (`href="#"`, défilement natif) | **Pas de Lenis, pas de GSAP, pas de menu** sur ces pages. Sous 760 px, seuls le nom et le bouton « ← Projets » restent visibles. |
+| **Nav, progression, retour en haut** | `#nav.nav--on-dark` (`.scrolled` au-delà de 40 px), `.scroll-progress`, `#scroll-top` (`href="#"`, routé par Lenis s'il est actif) | **Lenis partagé depuis la phase 2** ; pas de GSAP, **pas de menu** sur ces pages. Sous 760 px, seuls le nom et le bouton « ← Projets » restent visibles. |
 | **Fil d'Ariane et retours** | `.pd-breadcrumb`, liens `index.html#projects` | — |
 
 ### 2.3 Page SysTrack et MiniTrack (`portfolio-details-systrack.html`, `assets/js/minitrack.js`, `assets/css/minitrack.css`, `assets/js/csv.js`)
@@ -65,7 +66,7 @@ Le smoke test **ne contacte jamais Formspree** : il intercepte la requête et si
 | Fonctionnalité | Points d'accroche | Comportement actuel |
 |---|---|---|
 | **Ancre de la démo** | `#minitrack` (section `.demo-band`), lien de l'accueil `portfolio-details-systrack.html#minitrack` | Arrive exactement sur la démo. |
-| **Conteneur de la démo** | `#minitrack-app.mt[data-theme][role=application]`, injection par `root.innerHTML` (module), `<noscript>`, notice « Démonstration locale, **sans connexion**. » | La démo garde son propre design et ses 22 jetons `--mt-*`. `.demo-notice` (fin de `minitrack.css`) utilise le jeton **du site** `--line`. |
+| **Conteneur de la démo** | `#minitrack-app.mt[data-theme][data-lenis-prevent][role=application]`, injection par `root.innerHTML` (module), `<noscript>`, notice « Démonstration locale, **sans connexion**. » | La démo garde son propre design et ses 22 jetons `--mt-*`. `.demo-notice` (fin de `minitrack.css`) utilise le jeton **du site** `--line`. |
 | **Actions** (délégation `data-act`) | `nav` + `data-view` (8 vues), `project`, `cart-open/close/add/inc/dec/set/del/clear/checkout/confirm`, `kit-deploy`, `prep-open/fill/status/close`, `rma-new/create/next/del`, `eq-search` et filtres `eq-*`, `qr`, `export-eq`, `export-mov`, `export-audit`, `theme`, `full`, `reset`, `collapse`, `modal-close` | — |
 | **Calques** | `[data-modal]` (`.is-open`), `[data-drawer]` (`.is-open`), `[data-scrim]`, `[data-toasts]`, `[data-cart-count]` | Échap, géré au niveau `document`, ferme la modale, puis le tiroir, puis le plein écran. |
 | **Plein écran** | `.mt.is-full` (`position: fixed; inset: 0; z-index: 9999`), `body.mt-locked` (`overflow: hidden`), coque en `100dvh` | ⚠️ Voir l'anomalie A1. |
@@ -114,7 +115,7 @@ Le smoke test **ne contacte jamais Formspree** : il intercepte la requête et si
 
 | # | Parcours | Desktop | Mobile |
 |---|---|---|---|
-| P1 | 🤖 Console propre, aucun défilement horizontal | ✓ | ✓ |
+| P1 | 🤖 Console propre, aucun défilement horizontal, défilement fluide (Lenis) actif | ✓ | ✓ |
 | P2 | 🤖 Galerie : la 3ᵉ vignette affiche la 3ᵉ image et met à jour le titre de la fenêtre | ✓ | ✓ |
 | P3 | 🤖 (Askills, 1440 px) Défilement automatique après 6 s. Manuel : pause au survol. | ✓ | — |
 | P4 | 🤖 Toutes les sections se révèlent au défilement | ✓ | ✓ |
@@ -136,9 +137,10 @@ Le smoke test **ne contacte jamais Formspree** : il intercepte la requête et si
 | S9 | 🤖 QR code d'un équipement | ✓ | ✓ |
 | S10 | 🤖 Les 3 exports CSV produisent un fichier `text/csv`. Manuel : ouvrir les 3 fichiers (Excel ou LibreOffice) ; sur iOS, noter si le fichier s'ouvre ou si la feuille de partage apparaît. | ✓ | ✓ |
 | S11 | 🤖 Thème clair puis sombre de la démo | ✓ | ✓ |
-| S12 | 🤖 Plein écran : ouverture, **barre de la démo cliquable**, Échap ferme la modale, puis le tiroir, puis le plein écran ; aller-retour par le bouton | ✓ | ✓ |
+| S12 | 🤖 Plein écran : ouverture, défilement fluide de la page arrêté, **barre de la démo cliquable**, Échap ferme la modale, puis le tiroir, puis le plein écran ; aller-retour par le bouton | ✓ | ✓ |
 | S13 | 🤖 Réinitialiser | ✓ | ✓ |
-| S14 | 🤖 La page défile de nouveau après la sortie du plein écran (`body.mt-locked` retiré) | ✓ | ✓ |
+| S14 | 🤖 La page défile de nouveau après la sortie du plein écran (`body.mt-locked` retiré, Lenis relancé) | ✓ | ✓ |
+| S14 bis | 🤖 À la molette, la démo défile en interne sans entraîner Lenis (`data-lenis-prevent`) | ✓ | — |
 | S15 | Manuel, au doigt : faire défiler la page par-dessus la démo sans rester piégé dedans | — | ✓ |
 
 ### 3.4 Passes globales
@@ -169,6 +171,11 @@ Les 31 `ÉCART` sont les écarts aux cibles de la refonte : champs < 16 px, cibl
 
 **Règle pour les phases suivantes** : aucun nouvel `ÉCHEC`, et le compteur d'`ÉCHEC` ne doit que baisser.
 
+| Phase | Bilan `npm run smoke` | Évolution |
+|---|---|---|
+| Départ | 277 OK · 15 ÉCHEC · 31 ÉCART · 12 INFO | — |
+| 2. Fondations | 298 OK · 15 ÉCHEC · 27 ÉCART · 12 INFO | Mêmes 15 `ÉCHEC` (A1 à A4), aucun nouveau. `data-lenis-prevent` corrigé (−4 `ÉCART`). Nouveaux contrôles tous verts : Lenis actif sur les pages projets, arrêté pendant le plein écran puis relancé, molette interne à la démo (240 px, page immobile), pas de Lenis en mouvement réduit. |
+
 ---
 
 ## 5. Anomalies constatées avant refonte
@@ -186,7 +193,7 @@ Les 31 `ÉCART` sont les écarts aux cibles de la refonte : champs < 16 px, cibl
 | **A9** | 🟡 Sans JS | Ligne de rôle du hero vide (`#typed` rempli en JS), barres de compétences vides (largeur posée en JS), burger sans effet, année du footer vide. | Contenu injecté par JS. | Phase 5 : premier libellé écrit dans le HTML, barres remplies par défaut, état « fermé » du menu réservé à `html.anim`. |
 | **A10** | 🟢 Mineur | Mouvement réduit : la machine à écrire continue de taper (la cible : figée sur le premier libellé). | — | Phase 5. |
 | **A11** | 🟢 A11y | Onglets Parcours sans motif ARIA complet (`role="tab"`, `aria-selected`, `aria-controls`, flèches). Messages du formulaire sans `role="status"` / `aria-live`. Pas de lien « Aller au contenu ». | — | Phases 5 et 9. |
-| **A12** | 🟢 Mineur | `#minitrack-app` sans `data-lenis-prevent`. Sans effet aujourd'hui (pas de Lenis sur les pages projets), mais **obligatoire** dès que Lenis y sera chargé. | — | Phase 2. |
+| **A12** | ✅ Corrigé (phase 2) | `#minitrack-app` sans `data-lenis-prevent`. | — | `data-lenis-prevent` posé en même temps que l'arrivée de Lenis sur les pages projets. |
 | **A13** | 🟢 Perf | `hero3d.js` : boucle `requestAnimationFrame` permanente (rendu sauté hors écran), pas de pause sur `visibilitychange`. | — | Phase 5. |
 | **A14** | 🟢 SEO | Askills, ERP et Borne sans `keywords` ni Open Graph ; `og:image` en chemin relatif ; pas de `theme-color` ; pas de `viewport-fit=cover`. | — | Phase 9 (et `viewport-fit` dès la phase 2). |
 | **A15** | ℹ️ | `.nav.scrolled` à 40 px (cible : environ 80 px). Le script de galerie ne gère qu'un `[data-gallery]` par page. Le défilement auto n'a pas de pause au toucher ni au focus. L'anneau du curseur reste visible dans le coin haut gauche tant que la souris n'a pas bougé. | — | Phases 4 et 6. |

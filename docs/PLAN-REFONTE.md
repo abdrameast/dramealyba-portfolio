@@ -40,7 +40,11 @@ Elles sont générées par `npm run smoke -- --shots docs/captures/avant`, en **
 
 ### 2.1 Jetons : ancien → nouveau
 
-Le thème **sombre** devient le thème par défaut ; le thème **clair** reprend le papier chaud actuel. Pendant la transition, les **anciens noms restent des alias** des nouveaux jetons. C'est indispensable :
+Le thème **sombre** devient le thème par défaut ; le thème **clair** reprend le papier chaud actuel.
+
+**En phase 2** (fait), `tokens.css` définit le nouveau système, mais aucun composant ne le consomme encore : le site garde son apparence. `portfolio.css`, chargé après, conserve ses anciens jetons. Pour les noms communs (`--gutter`, `--radius`, `--radius-lg`, `--accent-soft`, `--ease-out`), sa valeur l'emporte encore.
+
+**Au fil des phases 4 à 6**, chaque composant refondu passe aux nouveaux jetons, et les anciens noms deviennent des **alias** des nouveaux. C'est indispensable :
 - `portfolio-details.css` les utilise partout ;
 - `minitrack.css` utilise `--line` pour `.demo-notice`, et ce fichier n'est pas modifiable.
 
@@ -68,15 +72,17 @@ Les alias seront retirés en phase 9, sauf `--line`.
 
 | Fichier | Rôle | Remarques |
 |---|---|---|
-| `assets/css/tokens.css` | Jetons, thèmes `.dark` / `.light`, grille | Chargé avant `portfolio.css` sur les 5 pages. |
-| `assets/css/motion.css` | `@property --left-y/--right-y`, MaskReveal, View Transitions, états `.anim` | `@view-transition` désactivé en mouvement réduit. |
-| `assets/js/core/motion.js` | `EASE`, `DUR`, `reduced`, `isTouch`, `d()`, `maskReveal()`, `textRise()` | Module ES. |
-| `assets/js/core/lenis.js` | Instance Lenis **partagée**, synchronisée avec `ScrollTrigger.update` | `smoothTouch: false` ; arrêt quand `#menu` est ouvert, et quand `body.mt-locked` apparaît (via un `MutationObserver` sur `body`, puisque `minitrack.js` ne doit pas être modifié). |
+| `assets/css/tokens.css` | Espacements, formes, cibles de 44 px, familles et échelle typographique (display, grande phrase, texte, labels, mono, `font-variation-settings`), easings et durées, thèmes `.dark` / `.light`, grille `.grid` (4 colonnes, 12 à partir de 1024 px) | Chargé avant `portfolio.css` sur les 5 pages. Ne fixe jamais `html { font-size }`. `color-scheme` viendra avec la bascule de thème (phase 4), pour ne pas assombrir les contrôles natifs actuels. |
+| `assets/css/motion.css` | Règles Lenis (déplacées depuis `portfolio.css`, avec `overscroll-behavior: contain` sur `[data-lenis-prevent]`), `@property --left-y/--right-y`, mouvement réduit | Chargé après les styles de composants, avant `minitrack.css`. Les primitives arrivent en phase 3, `@view-transition` en phase 6 : l'activer dès maintenant aurait ajouté un fondu entre les pages. |
+| `assets/js/core/motion.js` | `EASE`, `DUR`, `reduced`, `isTouch`, `d()`, `hasGSAP()`, `hasScrollTrigger()` | Module ES. `maskReveal()` et `textRise()` en phase 3. |
+| `assets/js/core/lenis.js` | Instance Lenis **partagée** (`lerp: .1`, `smoothWheel`, `syncTouch: false`), synchronisée avec `ScrollTrigger.update` via `gsap.ticker`, ou par `requestAnimationFrame` sans GSAP ; aide `scrollToTarget()` | Dans Lenis 1.0.42, l'option `smoothTouch` n'existe plus : `syncTouch: false` est son équivalent (défilement natif au toucher). Arrêt et reprise sur le passage de `body.mt-locked` (`MutationObserver`, `minitrack.js` non modifié), sans jamais relancer Lenis si le menu l'a arrêté. |
 
-- **Ordre d'exécution** : GSAP, ScrollTrigger et Lenis restent des scripts classiques en `defer`. Les fichiers `core/*.js` et `portfolio.js` deviennent des modules (`type="module"`, `src` externe, sans `importmap`). Classiques `defer` et modules non `async` s'exécutent dans l'ordre du document, après l'analyse : les globales `gsap` et `Lenis` sont donc prêtes. La logique de `portfolio.js` est conservée telle quelle, seulement enveloppée.
-- **Polices** : URL Google Fonts complétée des axes `SOFT` et `WONK` de Fraunces, poids 300, sur les 5 pages. La CSP l'autorise.
-- **Meta viewport** : ajout de `viewport-fit=cover`, compatible avec les tests de caractérisation.
+- **Ordre d'exécution** : GSAP, ScrollTrigger et Lenis restent des scripts classiques en `defer`. `portfolio.js` et `portfolio-details.js` deviennent des modules (`type="module"`, `src` externe, sans `importmap`) qui importent `core/motion.js` et `core/lenis.js`. Classiques `defer` et modules non `async` s'exécutent dans l'ordre du document, après l'analyse : les globales `gsap` et `Lenis` sont donc prêtes. La logique des deux scripts est conservée ; seule la création de Lenis a déménagé.
+- **Lenis sur les pages projets**, y compris SysTrack : `#minitrack-app[data-lenis-prevent]` (**A12**), arrêt pendant le plein écran, retour en haut routé par Lenis.
+- **Polices** : URL Google Fonts complétée des axes `SOFT` (0–100) et `WONK` (0–1) de Fraunces, sur les 5 pages (URL vérifiée). La CSP l'autorise.
+- **Meta viewport** : `viewport-fit=cover` est **reporté en phase 4**. Sans les marges `env(safe-area-inset-*)` sur la nav, le menu et les conteneurs, il ferait passer le contenu sous l'encoche des iPhone en paysage : la fonction gagne.
 - **Build** : ajout à `publicPaths` de `tokens.css`, `motion.css` et `assets/js/core/` (le dossier entier).
+- **Tests** : ordre de chargement des fondations sur chaque page, résolution des imports de modules dans `dist/`, `data-lenis-prevent` sur la démo. Smoke : Lenis actif sur les pages projets, arrêté en plein écran, molette interne à la démo.
 
 ### 2.3 Critère de sortie
 
@@ -198,7 +204,7 @@ Libellés accessibles « PDF · 77 Ko ». Jamais d'`<iframe>`, d'`<object>` ni d
 | # | Sujet | Proposition |
 |---|---|---|
 | R1 | **A1 et A2 sont en production aujourd'hui** | Les corriger tout de suite, en deux commits CSS isolés, sans attendre les phases 5 et 7. |
-| R2 | Lenis arrive sur les pages projets, y compris SysTrack | Obligatoire : `data-lenis-prevent` sur `#minitrack-app`, arrêt de Lenis sur `body.mt-locked` (observé, `minitrack.js` n'est pas modifié). Alternative plus prudente : pas de Lenis sur la page SysTrack. |
+| R2 | Lenis arrive sur les pages projets, y compris SysTrack (**fait en phase 2**) | `data-lenis-prevent` sur `#minitrack-app`, arrêt de Lenis sur `body.mt-locked` (observé, `minitrack.js` n'est pas modifié). Couvert par les tests et le smoke. Alternative plus prudente si tu préfères : pas de Lenis sur la page SysTrack. |
 | R3 | Flip (réagencement des filtres) | **Pas de Flip** : il faudrait vendoriser un plugin de plus. Transition CSS à la place. |
 | R4 | View Transitions | Chromium et Safari récent uniquement ; repli maison ailleurs. Aucune incidence sur la CSP (CSS pur + script externe). |
 | R5 | Pylote n'a pas de page projet | La pilule mène à sa ligne dans `#projects`. Pas de transition de page. |
@@ -214,9 +220,9 @@ Libellés accessibles « PDF · 77 Ko ». Jamais d'`<iframe>`, d'`<object>` ni d
 | Phase | Fichiers | Anomalies traitées | Sortie |
 |---|---|---|---|
 | 1. Audit ✅ | `docs/INVENTAIRE-FONCTIONNEL.md`, `docs/PLAN-REFONTE.md`, `docs/captures/avant/`, `tests/caracterisation.test.mjs`, `scripts/smoke.mjs`, `package.json` | — (constat) | `npm test` vert, smoke de départ consigné |
-| 2. Fondations | `tokens.css`, `motion.css`, `core/motion.js`, `core/lenis.js`, `build.mjs`, les 5 pages (`<link>`, polices, viewport) | A12, viewport de A14 | Site inchangé fonctionnellement |
+| 2. Fondations ✅ | `tokens.css`, `motion.css`, `core/motion.js`, `core/lenis.js`, `portfolio.js`, `portfolio-details.js`, `build.mjs`, les 5 pages (`<link>`, polices, scripts) | A12 | Site inchangé fonctionnellement |
 | 3. Primitives | `motion.css`, `core/motion.js`, `portfolio.js` (révélations) | A4 | Démo sur une section |
-| 4. Habillage | `core/nav.js`, `core/cursor.js`, `portfolio.css`, les 5 pages (nav et menu) | A6 (partiel), A7, A8, A15 (nav) | Nav, menu, curseur, thème, desktop et mobile |
+| 4. Habillage | `core/nav.js`, `core/cursor.js`, `portfolio.css`, les 5 pages (nav, menu, `viewport-fit=cover` + zones sûres) | A6 (partiel), A7, A8, A15 (nav), viewport de A14 | Nav, menu, curseur, thème, desktop et mobile |
 | 5. Accueil | `index.html`, `portfolio.css`, `portfolio.js`, `hero3d.js`, `assets/cv/`, `preview.mjs` | A2, A5 (formulaire), A6, A9, A10, A11, A13, A16 | Formulaire testé en réel ; test CV vert |
 | 6. Projets | 4 pages, `portfolio-details.css`, `portfolio-details.js`, `core/transition.js` | A3, A15 (galerie) | Gabarit, galeries, transitions et repli |
 | 7. SysTrack | Cadre `.demo-*`, `minitrack.css` (`/* mobile */`) | A1, A5 (MiniTrack) | Checklist MiniTrack complète, desktop et mobile |
