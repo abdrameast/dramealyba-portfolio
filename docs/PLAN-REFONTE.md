@@ -213,6 +213,32 @@ Partout ailleurs, `[data-reveal]` passe à la nouvelle implémentation. Les vari
 
 ---
 
+**Livré en phase 6** :
+- **Gabarit commun** sur les 4 pages :
+  - fil d'Ariane ; titre serif géant (`[data-split]`) ; chapeau ;
+  - méta en 3 colonnes **Type / Contexte / Stack** (1 colonne sur mobile, 2 au-delà de 414 px) ; statut ;
+  - **visuel héros plein cadre** (`.pd-cover`, MaskReveal `angled`, point d'arrivée des transitions) ;
+  - introduction (sur-titre « Introduction », grande phrase en Inter) ;
+  - **galerie fenêtrée** (même DOM, même JS), placée après l'introduction pour ne pas doubler le visuel héros ;
+  - sections en **split collant** (en-tête collant à gauche dès 1024 px, contenu à droite ; empilées sur mobile) ;
+  - fiche projet et impact ; « **Projet suivant** » en pleine largeur, en boucle (Askills → ERP → Borne → SysTrack → Askills) ;
+  - nouveau pied de page commun (avec le lien CV, corrigé : il était tombé dans le pied du menu en phase 5).
+- **Thème** : les pages projets suivent le thème global. Le design d'origine (`portfolio-legacy.css`) est **supprimé**. Le cadre de la démo reste sombre (`.demo-band.dark`). `--line` reste un alias pour `minitrack.css`.
+- **Transitions** (`core/transition.js`, `motion.css`) :
+  - View Transitions cross-document en CSS pur (`@view-transition`, coupées en mouvement réduit) ;
+  - visuels partagés `.vt-systrack`, `.vt-askills`, `.vt-erp`, `.vt-borne` : carte phare et vignettes de l'accueil, visuels héros, cartes « Projet suivant » ;
+  - durée 1,2 s, `cubic-bezier(.65, 0, .35, 1)`.
+- **Repli** (navigateurs sans support) : calque fixe en `clip-path: inset()`, puis navigation, puis atterrissage du visuel à sa place. Toujours de vrais liens (touches modificatrices, clic molette, `target` respectés). Calques nettoyés au retour depuis le bfcache.
+- **Navigation interne avec View Transition** : le visuel héros est affiché d'emblée, sans masque. Il ne disparaît donc jamais pendant l'animation.
+- **Nav** : sans classe, elle hérite du thème de `<html>` (aucun flash au chargement). Une classe n'est posée qu'au-dessus d'une section au thème imposé (cadre de la démo) ou quand le menu est ouvert.
+- **Galeries** : plusieurs par page possibles, pause au survol, au focus et au toucher, `aria-pressed` sur les vignettes, vignettes défilables avec `scroll-snap` (44 px minimum), image principale à ratio fixe (A15).
+- **A3 corrigée** : aucun `code` n'élargit plus la page.
+
+**Arbitrages** :
+- **Galerie après l'introduction** : ordre de la spec légèrement adapté, pour éviter deux visuels identiques empilés (visuel héros et première image).
+- **Splits collants** via `:has()` (Chrome 105+, Safari 15.4+, Firefox 121+) ; sinon, empilement simple, tout aussi lisible.
+- **Repli des transitions** : l'atterrissage montre le visuel recadré au format plein écran ; un léger raccord est possible à la fin, sans incidence fonctionnelle.
+
 ## 7. Page SysTrack et MiniTrack (phase 7)
 
 | Élément | Règle |
@@ -283,7 +309,7 @@ Libellés accessibles « PDF · 77 Ko ». Jamais d'`<iframe>`, d'`<object>` ni d
 | 3. Primitives ✅ | `motion.css`, `core/motion.js`, `portfolio.js` (révélations), `index.html` (À propos) | A4 | Démo sur une section |
 | 4. Habillage ✅ | `core/nav.js`, `core/theme.js`, `core/cursor.js`, `nojs.css`, `portfolio.css`, `portfolio-details.css`, les 5 pages (nav, menu, curseur) | A6 (nav et menu), A7, A8, A15 (nav, curseur) | Nav, menu, curseur, thème, desktop et mobile |
 | 5. Accueil ✅ | `index.html`, `portfolio.css` (réécrit), `portfolio-legacy.css`, `tokens.css`, `portfolio.js`, `hero3d.js`, `core/nav.js`, `assets/cv/`, `build.mjs`, `preview.mjs`, les 5 pages (CV) | A5 (formulaire), A6, A9, A10, A11, A13, A16 | Test CV vert ; envoi Formspree réel à faire avec ton accord |
-| 6. Projets | 4 pages, `portfolio-details.css`, `portfolio-details.js`, `core/transition.js` | A3, A15 (galerie) | Gabarit, galeries, transitions et repli |
+| 6. Projets ✅ | 4 pages, `portfolio-details.css` (réécrit), `portfolio-details.js`, `core/transition.js`, `core/nav.js`, `motion.css`, `tokens.css`, `index.html` (transitions) ; `portfolio-legacy.css` supprimé | A3, A15 (galerie) | Gabarit, galeries, transitions et repli |
 | 7. SysTrack | Cadre `.demo-*`, `minitrack.css` (`/* mobile */`), les 5 pages (`viewport-fit=cover`) | A5 (MiniTrack), A17, viewport de A14 | Checklist MiniTrack complète, desktop et mobile |
 | 8. Intro | `index.html`, `core/intro.js`, `motion.css` | — | ≤ 2 s, une fois par session |
 | 9. Finitions | Partout | A11 (lien d'évitement), A14 | Lighthouse mobile : Perf ≥ 85, A11y ≥ 95, CLS < 0,05, LCP < 2,5 s ; vrais appareils |
