@@ -150,6 +150,7 @@ test("la page SysTrack garde la démo MiniTrack, son ancre et sa notice", async 
   assert.equal(app[0].attrs.role, "application");
   assert.ok(app[0].attrs["data-theme"], "#minitrack-app[data-theme]");
   assert.ok(byId(list, "minitrack")[0].index < app[0].index, "#minitrack-app est dans #minitrack");
+  assert.ok("data-lenis-prevent" in app[0].attrs, "#minitrack-app[data-lenis-prevent] (défilement natif dans la démo)");
   assert.match(html, /sans connexion/);
   assert.match(html, /<noscript>[\s\S]+?<\/noscript>/);
   assert.ok(list.some((t) => t.tag === "script" && t.attrs.type === "module" && t.attrs.src === "assets/js/minitrack.js"));
@@ -213,6 +214,38 @@ test("les CSS publics gardent la racine à 16 px, isolent MiniTrack et n'ont d'�
           assert.match(selector, /html\.(?:pd-)?anim\b/, `${sheet} : état caché hors .anim : ${selector}`);
         }
       }
+    }
+  }
+});
+
+test("chaque page charge les fondations (jetons, mouvement, Lenis partagé) dans le bon ordre", async () => {
+  for (const name of Object.values(PAGES)) {
+    const list = tags(await page(name));
+    const sheets = list.filter((t) => t.tag === "link" && t.attrs.rel === "stylesheet").map((t) => t.attrs.href);
+    const at = (href) => sheets.indexOf(href);
+    assert.ok(at("assets/css/tokens.css") >= 0 && at("assets/css/tokens.css") < at("assets/css/portfolio.css"), `tokens.css avant portfolio.css sur ${name}`);
+    assert.ok(at("assets/css/motion.css") > at("assets/css/portfolio.css"), `motion.css après les styles de composants sur ${name}`);
+    if (at("assets/css/minitrack.css") >= 0) assert.ok(at("assets/css/motion.css") < at("assets/css/minitrack.css"), name);
+
+    // Les globales (gsap, Lenis) sont des scripts classiques en defer : ils doivent
+    // précéder les modules qui les utilisent (même file d'exécution, ordre du document).
+    const scripts = list.filter((t) => t.tag === "script");
+    const lenisAt = scripts.findIndex((t) => t.attrs.src === "assets/vendor/lenis-1.0.42/lenis.min.js");
+    const main = scripts.findIndex((t) => /assets\/js\/portfolio(-details)?\.js$/.test(t.attrs.src));
+    assert.ok(lenisAt >= 0 && "defer" in scripts[lenisAt].attrs, `Lenis chargé en defer sur ${name}`);
+    assert.equal(scripts[main]?.attrs.type, "module", `script principal en module sur ${name}`);
+    assert.ok(lenisAt < main, `Lenis avant le script principal sur ${name}`);
+    assert.ok(scripts.every((t) => t.attrs.type === "module" || "defer" in t.attrs), `scripts différés sur ${name}`);
+  }
+});
+
+test("les imports des modules publiés pointent vers des fichiers présents dans dist/", async () => {
+  const modules = ["assets/js/portfolio.js", "assets/js/portfolio-details.js", "assets/js/core/motion.js", "assets/js/core/lenis.js"];
+  for (const file of modules) {
+    const source = await readFile(path.join(dist, file), "utf8");
+    for (const [, specifier] of source.matchAll(/^\s*import\s[^"']*["']([^"']+)["']/gm)) {
+      assert.ok(specifier.startsWith("./") || specifier.startsWith("../"), `${file} : import relatif attendu (${specifier})`);
+      await access(path.join(dist, path.dirname(file), specifier));
     }
   }
 });

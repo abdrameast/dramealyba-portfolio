@@ -374,6 +374,7 @@ async function checkProject(browser, base, vp, file, { autoplay = false } = {}) 
   const page = await openPage(browser, `${base}/${file}`, vp);
   consoleCheck(scope, page);
   await overflowCheck(scope, page, vp);
+  expect(scope, "défilement fluide partagé (Lenis) actif", await run(page, `return document.documentElement.classList.contains("lenis");`));
   const nav = await run(page, `return { links: shown($(".nav__links")), back: $$(".nav a").filter(shown).map((a) => a.textContent.trim()).join(" | ") };`);
   report(scope, "navigation", "INFO", nav.links ? "liens de nav visibles" : `pas de menu ; liens visibles : ${nav.back}`);
   await tap(page, ".pd-thumb:nth-child(3)", vp);
@@ -416,6 +417,18 @@ async function checkSysTrack(browser, base, vp) {
   expect(scope, "démo dans la largeur de l'écran", a.width <= vp.width, `bord droit ${a.width} px`);
   expect(scope, "data-lenis-prevent sur #minitrack-app", a.lenisPrevent, "", "ÉCART");
   if (vp.touch) expect(scope, "champs MiniTrack ≥ 16 px", a.inputs >= 16, `${a.inputs} px`, "ÉCART");
+  if (!vp.touch) {
+    // Molette au-dessus de la démo : le défilement interne reste natif (data-lenis-prevent).
+    const box = await run(page, `const app = $("#minitrack-app"); app.querySelector('[data-act="nav"][data-view="movements"]').click(); await wait(400);
+      const scroller = [...app.querySelectorAll("*")].find((e) => /(auto|scroll)/.test(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight + 40 && e.clientHeight > 150);
+      if (!scroller) return null; scroller.scrollTop = 0; scroller.scrollIntoView({ block: "center", behavior: "instant" }); await wait(300);
+      window.__scroller = scroller; const r = scroller.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, y0: scrollY };`);
+    if (box) {
+      await page.send("Input.dispatchMouseEvent", { type: "mouseWheel", x: box.x, y: box.y, deltaX: 0, deltaY: 240 });
+      const w = await run(page, `await wait(700); return { inner: window.__scroller.scrollTop, page: Math.round(scrollY - ${box.y0}) };`);
+      expect(scope, "molette dans la démo : défilement interne natif", w.inner > 0, `zone interne ${w.inner} px, page ${w.page} px`);
+    } else report(scope, "molette dans la démo", "INFO", "aucune zone défilante interne à cette largeur");
+  }
 
   const mt = (body) => run(page, `const app = $("#minitrack-app"); const q = (s) => app.querySelector(s); const qa = (s) => [...app.querySelectorAll(s)];
     const act = async (name, extra = "") => { const el = q('[data-act="' + name + '"]' + extra); if (!el) throw new Error("action absente : " + name + extra); el.click(); await wait(350); return el; };
@@ -465,10 +478,12 @@ async function checkSysTrack(browser, base, vp) {
   // Plein écran (clic réel), recouvrement, Échap, sortie par le bouton
   await run(page, `$('#minitrack-app [data-act="nav"][data-view="equipments"]').click(); await wait(300); return true;`);
   await tap(page, '#minitrack-app [data-act="full"]', vp);
-  const fs = await run(page, `const app = $("#minitrack-app"); return { full: app.classList.contains("is-full"), locked: document.body.classList.contains("mt-locked"),
+  const fs = await run(page, `const app = $("#minitrack-app"); await wait(100); return { full: app.classList.contains("is-full"), locked: document.body.classList.contains("mt-locked"),
+    lenisStopped: !document.documentElement.classList.contains("lenis") || document.documentElement.classList.contains("lenis-stopped"),
     covered: ["full", "theme", "reset", "cart-open", "project"].map((n) => [n, app.querySelector('[data-act="' + n + '"]')]).filter(([, e]) => e && e.getClientRects().length)
       .map(([n, e]) => [n, hit(e)]).filter(([, h]) => !h.ok).map(([n, h]) => n + " (sous " + h.by + ")") };`);
   expect(scope, "plein écran : ouverture", fs.full && fs.locked);
+  expect(scope, "plein écran : défilement fluide de la page arrêté", fs.lenisStopped);
   expect(scope, "plein écran : barre de la démo cliquable (rien par-dessus)", fs.covered.length === 0, fs.covered.join(", "));
   const m0 = await run(page, `$('#minitrack-app [data-act="qr"]').click(); await wait(300); return $("#minitrack-app [data-modal]").classList.contains("is-open");`);
   await escape(page);
@@ -479,8 +494,9 @@ async function checkSysTrack(browser, base, vp) {
   const e2 = await run(page, `return { drawer: $("#minitrack-app [data-drawer]").classList.contains("is-open"), full: $("#minitrack-app").classList.contains("is-full") };`);
   expect(scope, "Échap ferme le tiroir (plein écran conservé)", d0 && !e2.drawer && e2.full);
   await escape(page);
-  const e3 = await run(page, `return { full: $("#minitrack-app").classList.contains("is-full"), locked: document.body.classList.contains("mt-locked") };`);
-  expect(scope, "Échap quitte le plein écran et rend le défilement", !e3.full && !e3.locked);
+  const e3 = await run(page, `return { full: $("#minitrack-app").classList.contains("is-full"), locked: document.body.classList.contains("mt-locked"),
+    lenis: !document.documentElement.classList.contains("lenis-stopped") };`);
+  expect(scope, "Échap quitte le plein écran et rend le défilement", !e3.full && !e3.locked && e3.lenis, e3.lenis ? "" : "Lenis encore arrêté");
   const btn = await run(page, `const b = $('#minitrack-app [data-act="full"]'); b.click(); await wait(300); const inFull = $("#minitrack-app").classList.contains("is-full");
     $('#minitrack-app [data-act="full"]').click(); await wait(300); return inFull && !$("#minitrack-app").classList.contains("is-full") && !document.body.classList.contains("mt-locked");`);
   expect(scope, "plein écran : aller-retour par le bouton", btn);

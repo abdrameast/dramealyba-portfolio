@@ -118,7 +118,7 @@
           <noscript><p>Activez JavaScript pour essayer MiniTrack. La présentation du projet reste accessible ci-dessous.</p></noscript>
           <div class="demo-stage">
             <!-- L'application de démonstration est injectée ici par minitrack.js -->
-            <div class="mt" id="minitrack-app" data-theme="dark" role="application" aria-label="MiniTrack — démonstration interactive de SysTrack"></div>
+            <div class="mt" id="minitrack-app" data-theme="dark" data-lenis-prevent role="application" aria-label="MiniTrack — démonstration interactive de SysTrack"></div>
           </div>
 
           <div class="demo-caption">
@@ -493,7 +493,8 @@
 
     <a href="#" class="scroll-top" id="scroll-top" aria-label="Remonter en haut"><i class="bi bi-arrow-up"></i></a>
 
-    <script src="assets/js/portfolio-details.js"></script>
+    <script defer src="assets/vendor/lenis-1.0.42/lenis.min.js"></script>
+    <script type="module" src="assets/js/portfolio-details.js"></script>
     <script type="module" src="assets/js/minitrack.js"></script>
   </body>
 </html>

@@ -1,11 +1,14 @@
 /* =====================================================================
-   Aly-Ba Dramé — Project detail pages (lightweight, no dependencies)
+   Aly-Ba Dramé — Project detail pages (module ES, sans GSAP)
    Reveals · windowed gallery · nav state · scroll progress · scroll-top
+   Défilement fluide : instance Lenis partagée (core/lenis.js).
    ===================================================================== */
+import { reduced } from "./core/motion.js";
+import { lenis } from "./core/lenis.js";
+
 (function () {
   "use strict";
 
-  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const $ = (s, c = document) => c.querySelector(s);
   const $$ = (s, c = document) => Array.from(c.querySelectorAll(s));
 
@@ -33,7 +36,8 @@
   if (toTop) {
     toTop.addEventListener("click", (e) => {
       e.preventDefault();
-      window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
+      if (lenis) lenis.scrollTo(0);
+      else window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
     });
   }
 

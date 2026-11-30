@@ -1,12 +1,15 @@
 /* =====================================================================
-   Aly-Ba Dramé — Portfolio interactions
-   Vanilla JS + GSAP/ScrollTrigger + Lenis (all optional / guarded)
+   Aly-Ba Dramé — Portfolio interactions (module ES)
+   Vanilla JS + GSAP/ScrollTrigger + Lenis (all optional / guarded).
+   GSAP, ScrollTrigger et Lenis sont des scripts classiques en defer,
+   exécutés avant ce module ; l'instance Lenis est partagée (core/lenis.js).
    ===================================================================== */
+import { reduced, isTouch } from "./core/motion.js";
+import { lenis } from "./core/lenis.js";
+
 (function () {
   "use strict";
 
-  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const isTouch = window.matchMedia("(hover: none), (pointer: coarse)").matches;
   const hasGSAP = typeof window.gsap !== "undefined";
   const $ = (s, c = document) => c.querySelector(s);
   const $$ = (s, c = document) => Array.from(c.querySelectorAll(s));
@@ -18,21 +21,9 @@
   if (yearEl) yearEl.textContent = new Date().getFullYear();
 
   /* ------------------------------------------------------------ */
-  /*  Smooth scroll (Lenis) + GSAP ScrollTrigger sync             */
+  /*  Smooth scroll : instance Lenis partagée (core/lenis.js),     */
+  /*  déjà synchronisée avec ScrollTrigger. null en mouvement réduit. */
   /* ------------------------------------------------------------ */
-  let lenis = null;
-  if (typeof window.Lenis !== "undefined" && !reduced) {
-    lenis = new Lenis({ duration: 1.1, smoothWheel: true });
-    function raf(time) {
-      lenis.raf(time);
-      requestAnimationFrame(raf);
-    }
-    requestAnimationFrame(raf);
-    if (hasGSAP && window.ScrollTrigger) {
-      lenis.on("scroll", ScrollTrigger.update);
-    }
-  }
-
   function scrollToTarget(target) {
     const el = typeof target === "string" ? $(target) : target;
     if (!el) return;
