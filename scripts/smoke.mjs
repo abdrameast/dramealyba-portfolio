@@ -1,0 +1,596 @@
+// Smoke test automatisé du site publié (dist/), sans dépendance npm.
+// Pilote un navigateur Chromium installé (Edge ou Chrome, en headless) via le
+// protocole DevTools, et rejoue le parcours de docs/INVENTAIRE-FONCTIONNEL.md
+// à 1440, 768, 390 et 360 px, plus deux passes « mouvement réduit » et « sans JS ».
+//
+//   npm run smoke                     → rapport en console (code 1 si ÉCHEC)
+//   npm run smoke -- --shots <dossier> → captures pleine page à 1440 et 390 px
+//   BROWSER=<chemin> npm run smoke     → autre navigateur Chromium
+//
+// Aucun envoi réel vers Formspree : les requêtes sont interceptées et simulées.
+import { execFileSync, spawn } from "node:child_process";
+import { access, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { createPreviewServer } from "./preview.mjs";
+
+const root = fileURLToPath(new URL("../", import.meta.url));
+const args = process.argv.slice(2);
+const shotsDir = args.includes("--shots") ? path.resolve(args[args.indexOf("--shots") + 1] || "docs/captures") : null;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+const VIEWPORTS = [
+  { name: "1440", width: 1440, height: 900, touch: false },
+  { name: "768", width: 768, height: 1024, touch: true },
+  { name: "390", width: 390, height: 844, touch: true },
+  { name: "360", width: 360, height: 740, touch: true }
+];
+const GALLERY_PAGES = ["portfolio-details.html", "portfolio-details-erp.html", "portfolio-details-borne.html"];
+const ALL_PAGES = ["index.html", ...GALLERY_PAGES, "portfolio-details-systrack.html"];
+
+/* ------------------------------------------------------------------ */
+/*  Navigateur et protocole DevTools                                   */
+/* ------------------------------------------------------------------ */
+async function launchBrowser() {
+  const candidates = [
+    process.env.BROWSER,
+    "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
+    "C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe",
+    "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+    "/usr/bin/google-chrome", "/usr/bin/chromium", "/usr/bin/microsoft-edge"
+  ].filter(Boolean);
+  let exe;
+  for (const c of candidates) { try { await access(c); exe = c; break; } catch {} }
+  if (!exe) throw new Error("Aucun navigateur Chromium trouvé : définissez BROWSER=<chemin>.");
+  const profile = await mkdtemp(path.join(tmpdir(), "smoke-"));
+  const proc = spawn(exe, [
+    "--headless=new", "--remote-debugging-port=0", `--user-data-dir=${profile}`,
+    "--no-first-run", "--no-default-browser-check", "--disable-extensions",
+    "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--hide-scrollbars", "--mute-audio",
+    "about:blank"
+  ], { stdio: "ignore" });
+  let port;
+  for (let i = 0; i < 150 && !port; i++) {
+    await sleep(100);
+    try { port = (await readFile(path.join(profile, "DevToolsActivePort"), "utf8")).split("\n")[0]; } catch {}
+  }
+  if (!port) { proc.kill(); throw new Error("Le navigateur n'a pas démarré."); }
+  return {
+    async newPage() {
+      const { webSocketDebuggerUrl, id } = await (await fetch(`http://127.0.0.1:${port}/json/new?about:blank`, { method: "PUT" })).json();
+      const page = await connect(webSocketDebuggerUrl);
+      page.close = async () => { page.ws.close(); await fetch(`http://127.0.0.1:${port}/json/close/${id}`).catch(() => {}); };
+      return page;
+    },
+    async close() {
+      proc.kill();
+      await sleep(400);
+      await rm(profile, { recursive: true, force: true }).catch(() => {});
+    }
+  };
+}
+
+function connect(url) {
+  return new Promise((resolve, reject) => {
+    const ws = new WebSocket(url);
+    let next = 0;
+    const pending = new Map();
+    const listeners = new Map();
+    const page = {
+      ws,
+      send(method, params = {}) {
+        return new Promise((res, rej) => {
+          const id = ++next;
+          pending.set(id, { res, rej, method });
+          ws.send(JSON.stringify({ id, method, params }));
+        });
+      },
+      on(event, cb) { listeners.set(event, [...(listeners.get(event) || []), cb]); },
+      waitFor(event, timeout = 20000) {
+        return new Promise((res, rej) => {
+          const timer = setTimeout(() => rej(new Error(`délai dépassé : ${event}`)), timeout);
+          const cb = (p) => { clearTimeout(timer); listeners.set(event, listeners.get(event).filter((x) => x !== cb)); res(p); };
+          page.on(event, cb);
+        });
+      },
+      async eval(expression) {
+        const r = await page.send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true });
+        if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text);
+        return r.result.value;
+      }
+    };
+    ws.onopen = () => resolve(page);
+    ws.onerror = reject;
+    ws.onmessage = (event) => {
+      const msg = JSON.parse(event.data);
+      if (msg.id && pending.has(msg.id)) {
+        const { res, rej, method } = pending.get(msg.id);
+        pending.delete(msg.id);
+        msg.error ? rej(new Error(`${method} : ${msg.error.message}`)) : res(msg.result);
+      } else if (msg.method) {
+        for (const cb of listeners.get(msg.method) || []) cb(msg.params);
+      }
+    };
+  });
+}
+
+/* ------------------------------------------------------------------ */
+/*  Outils de page                                                     */
+/* ------------------------------------------------------------------ */
+// Fonctions injectées dans chaque évaluation (aucun script n'est ajouté au site).
+const H = `
+  const $ = (s, c = document) => c.querySelector(s);
+  const $$ = (s, c = document) => [...c.querySelectorAll(s)];
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const shown = (el) => !!el && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden"
+    && Number(getComputedStyle(el).opacity) > 0.05;
+  const hit = (el) => {
+    const r = el.getBoundingClientRect(); const x = r.left + r.width / 2, y = r.top + r.height / 2;
+    const top = document.elementFromPoint(x, y);
+    return { ok: !!top && (top === el || el.contains(top)), by: top ? (top.id ? "#" + top.id : String(top.className || top.tagName)) : "rien" };
+  };
+  const scrollAll = async () => {
+    const step = Math.round(innerHeight * 0.7);
+    for (let y = 0; y <= document.documentElement.scrollHeight; y += step) { window.scrollTo(0, y); await wait(90); }
+    window.scrollTo(0, document.documentElement.scrollHeight); await wait(1400);
+  };
+`;
+const run = (page, body) => page.eval(`(async () => { ${H} ${body} })()`);
+
+async function openPage(browser, url, viewport, { reduced = false, noJs = false } = {}) {
+  const page = await browser.newPage();
+  const errors = [];
+  await page.send("Runtime.enable");
+  await page.send("Log.enable");
+  await page.send("Page.enable");
+  page.on("Runtime.exceptionThrown", (p) => errors.push(p.exceptionDetails.exception?.description || p.exceptionDetails.text));
+  page.on("Runtime.consoleAPICalled", (p) => { if (p.type === "error") errors.push(p.args.map((a) => a.value ?? a.description).join(" ")); });
+  page.on("Log.entryAdded", (p) => { if (p.entry.level === "error") errors.push(p.entry.text); });
+  page.on("Page.javascriptDialogOpening", () => page.send("Page.handleJavaScriptDialog", { accept: true }));
+  await page.send("Emulation.setDeviceMetricsOverride", {
+    width: viewport.width, height: viewport.height, deviceScaleFactor: 1, mobile: viewport.touch && viewport.width < 768
+  });
+  await page.send("Emulation.setTouchEmulationEnabled", viewport.touch ? { enabled: true, maxTouchPoints: 5 } : { enabled: false });
+  await page.send("Emulation.setEmulatedMedia", {
+    features: [{ name: "prefers-reduced-motion", value: reduced ? "reduce" : "no-preference" }]
+  });
+  if (noJs) await page.send("Emulation.setScriptExecutionDisabled", { value: true });
+  await page.send("Browser.setDownloadBehavior", { behavior: "deny" }).catch(() => {});
+  // Formspree : jamais d'envoi réel, réponses simulées.
+  page.formspree = { mode: "success", count: 0 };
+  await page.send("Fetch.enable", { patterns: [{ urlPattern: "https://formspree.io/*" }] });
+  page.on("Fetch.requestPaused", (p) => {
+    page.formspree.count++;
+    const ok = page.formspree.mode === "success";
+    const body = ok ? { ok: true } : { errors: [{ message: "Adresse e-mail invalide (simulation)" }] };
+    page.send("Fetch.fulfillRequest", {
+      requestId: p.requestId, responseCode: ok ? 200 : 422,
+      responseHeaders: [{ name: "Content-Type", value: "application/json" }, { name: "Access-Control-Allow-Origin", value: "*" }],
+      body: Buffer.from(JSON.stringify(body)).toString("base64")
+    });
+  });
+  const loaded = page.waitFor("Page.loadEventFired");
+  await page.send("Page.navigate", { url });
+  await loaded;
+  await sleep(1300);
+  page.errors = errors;
+  return page;
+}
+
+// Clic réel (souris ou toucher) au centre de l'élément, une fois qu'il est immobile et
+// visible (fin d'une éventuelle révélation) : détecte aussi les recouvrements.
+async function tap(page, selector, viewport) {
+  const r = await page.eval(`(async () => { const el = document.querySelector(${JSON.stringify(selector)}); if (!el) return null;
+    el.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
+    let last = "", b;
+    for (let i = 0; i < 30; i++) {
+      await new Promise((r) => setTimeout(r, 100));
+      b = el.getBoundingClientRect();
+      let opacity = 1; for (let p = el; p; p = p.parentElement) opacity *= Number(getComputedStyle(p).opacity);
+      const key = Math.round(b.left) + "," + Math.round(b.top);
+      if (key === last && opacity > 0.95) break;
+      last = key;
+    }
+    // Page dézoomée (contenu trop large sur mobile) : coordonnées converties vers l'écran.
+    const vv = window.visualViewport || { scale: 1, offsetLeft: 0, offsetTop: 0 };
+    return { x: (b.left + b.width / 2 - vv.offsetLeft) * vv.scale, y: (b.top + b.height / 2 - vv.offsetTop) * vv.scale, w: b.width }; })()`);
+  if (!r || !r.w) return false;
+  if (viewport.touch) {
+    await page.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: r.x, y: r.y }] });
+    await page.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  } else {
+    await page.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: r.x, y: r.y });
+    await page.send("Input.dispatchMouseEvent", { type: "mousePressed", x: r.x, y: r.y, button: "left", clickCount: 1 });
+    await page.send("Input.dispatchMouseEvent", { type: "mouseReleased", x: r.x, y: r.y, button: "left", clickCount: 1 });
+  }
+  await sleep(350);
+  return true;
+}
+const escape = async (page) => {
+  for (const type of ["keyDown", "keyUp"]) {
+    await page.send("Input.dispatchKeyEvent", { type, key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+  }
+  await sleep(400);
+};
+
+/* ------------------------------------------------------------------ */
+/*  Rapport                                                            */
+/* ------------------------------------------------------------------ */
+// OK · ÉCHEC (fonction cassée) · ÉCART (écart à la cible de la spec, à traiter) · INFO
+const results = [];
+function report(scope, check, status, detail = "") {
+  results.push({ scope, check, status, detail });
+  const icon = { OK: "✔", "ÉCHEC": "✖", "ÉCART": "▲", INFO: "·" }[status];
+  console.log(`  ${icon} ${check}${detail ? " — " + detail : ""}`);
+}
+const expect = (scope, check, cond, detail, failStatus = "ÉCHEC") => report(scope, check, cond ? "OK" : failStatus, detail);
+function consoleCheck(scope, page) {
+  const errors = page.errors.filter((e) => !/GL Driver Message|GPU stall/.test(e));
+  expect(scope, "console sans erreur (CSP comprise)", errors.length === 0, errors.slice(0, 3).join(" | ").slice(0, 300));
+}
+// Sur mobile, un contenu trop large élargit le viewport (la page est dézoomée) :
+// on compare donc à la largeur de l'appareil, pas à innerWidth.
+async function overflowCheck(scope, page, vp, label = "aucun défilement horizontal") {
+  const o = await run(page, `const W = ${vp.width}; const out = [];
+    for (const el of $$("body *")) {
+      const r = el.getBoundingClientRect();
+      if (!r.width || r.right <= W + 0.5 || getComputedStyle(el).position === "fixed" || el.closest(".marquee, .nav")) continue;
+      let clipped = false;
+      for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+        if (getComputedStyle(p).overflowX !== "visible" && p.getBoundingClientRect().right <= W + 0.5) { clipped = true; break; }
+      }
+      if (clipped) continue;
+      if (![...el.children].some((k) => k.getBoundingClientRect().right > W + 0.5)) {
+        out.push((el.id ? "#" + el.id : el.tagName.toLowerCase() + (el.className ? "." + String(el.className).trim().split(/\\s+/).join(".") : "")) + " → " + Math.round(r.right) + " px");
+      }
+    }
+    return { sw: document.documentElement.scrollWidth, iw: innerWidth, out: out.slice(0, 3) };`);
+  const ok = o.iw === vp.width && o.sw <= vp.width;
+  expect(scope, label, ok, ok ? "" : `largeur de page ${Math.max(o.sw, o.iw)} px pour ${vp.width} px — ${o.out.join(", ")}`);
+}
+
+/* ------------------------------------------------------------------ */
+/*  Accueil                                                            */
+/* ------------------------------------------------------------------ */
+async function checkHome(browser, base, vp) {
+  const scope = `accueil @${vp.name}`;
+  console.log(`\n■ ${scope}`);
+  const page = await openPage(browser, base + "/index.html", vp);
+  const s0 = await run(page, `return {
+    anim: document.documentElement.classList.contains("anim"),
+    typed: $("#typed").textContent.trim(),
+    webgl: !$("#hero-canvas").classList.contains("failed") && !document.body.classList.contains("no-webgl"),
+    fallback: shown($(".hero__fallback")),
+    badge: (() => { const r = $(".hero__avail").getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; })(),
+    cta: (() => { const r = $(".hero__actions .btn--primary").getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; })(),
+    links: shown($(".nav__links")), burger: shown($("#burger")),
+    cursor: getComputedStyle($(".cursor")).display !== "none",
+    msgs: $$(".form__msg").filter(shown).map((m) => m.className.replace("form__msg ", "") + "«" + m.textContent.trim().slice(0, 25) + "»"),
+    inputFs: Math.min(...$$("#contact-form input, #contact-form textarea").map((i) => parseFloat(getComputedStyle(i).fontSize))),
+    small: $$("a.btn, button, .icon-btn, .nav__links a, .proj__filter, .parcours__tab, #burger, #scroll-top, .footer__col a, .link-arrow")
+      .filter((e) => e.getClientRects().length).map((e) => [e, e.getBoundingClientRect()])
+      .filter(([, r]) => r.width < 44 || r.height < 44).map(([e, r]) => (e.id ? "#" + e.id : e.className || e.tagName) + " " + Math.round(r.width) + "×" + Math.round(r.height))
+  };`);
+  consoleCheck(scope, page);
+  await overflowCheck(scope, page, vp);
+  expect(scope, "amélioration progressive active (html.anim)", s0.anim);
+  expect(scope, "machine à écrire (#typed)", s0.typed.length > 0, s0.typed);
+  report(scope, "hero 3D", s0.webgl ? "OK" : s0.fallback ? "INFO" : "ÉCHEC", s0.webgl ? "WebGL actif" : "repli CSS affiché");
+  expect(scope, "badge alternance visible sans défiler", s0.badge, "", "ÉCART");
+  expect(scope, "CTA principal visible sans défiler", s0.cta, "", "ÉCART");
+  if (vp.width > 760) expect(scope, "liens de nav visibles, burger masqué", s0.links && !s0.burger);
+  else expect(scope, "burger visible, liens de nav masqués", s0.burger && !s0.links);
+  expect(scope, vp.touch ? "curseur masqué au toucher" : "curseur personnalisé actif", s0.cursor === !vp.touch);
+  expect(scope, "messages du formulaire masqués au chargement", s0.msgs.length === 0, s0.msgs.join(", "));
+  if (vp.touch) {
+    expect(scope, "champs du formulaire ≥ 16 px", s0.inputFs >= 16, `${s0.inputFs} px`, "ÉCART");
+    expect(scope, "cibles tactiles ≥ 44 px", s0.small.length === 0, `${s0.small.length} trop petites : ${s0.small.slice(0, 5).join(", ")}`, "ÉCART");
+  }
+
+  // Menu mobile
+  if (vp.width <= 760) {
+    await tap(page, "#burger", vp);
+    const open = await run(page, `await wait(500); return { open: $("#menu").classList.contains("open"), visible: shown($("#menu")),
+      expanded: $("#burger").getAttribute("aria-expanded") };`);
+    expect(scope, "menu : ouverture au burger", open.open && open.visible);
+    expect(scope, "menu : aria-expanded sur #burger", open.expanded === "true", `valeur ${open.expanded}`, "ÉCART");
+    await escape(page);
+    const esc = await run(page, `return $("#menu").classList.contains("open");`);
+    expect(scope, "menu : fermeture par Échap", !esc, "", "ÉCART");
+    if (esc) {
+      await tap(page, '#menu a[href="#about"]', vp);
+      const after = await run(page, `await wait(1600); return { open: $("#menu").classList.contains("open"), top: Math.round($("#about").getBoundingClientRect().top) };`);
+      expect(scope, "menu : un lien ferme le menu et mène à la section", !after.open && Math.abs(after.top) < 140, `#about à ${after.top} px`);
+    }
+  } else {
+    await tap(page, '.nav__links a[href="#parcours"]', vp);
+    const top = await run(page, `await wait(1800); return Math.round($("#parcours").getBoundingClientRect().top);`);
+    expect(scope, "ancre de nav (#parcours)", Math.abs(top) < 140, `section à ${top} px du haut`);
+  }
+
+  // Onglets Parcours
+  await tap(page, '[data-tab="edu"]', vp);
+  const tabs = await run(page, `return { edu: shown($('[data-timeline="edu"]')), exp: shown($('[data-timeline="exp"]')),
+    aria: $('[data-tab="edu"]').getAttribute("aria-selected"), role: $('[data-tab="edu"]').getAttribute("role") };`);
+  expect(scope, "onglets Parcours : bascule vers Formation", tabs.edu && !tabs.exp);
+  expect(scope, "onglets Parcours : motif ARIA (role=tab, aria-selected)", tabs.role === "tab" && tabs.aria === "true", "", "ÉCART");
+  await tap(page, '[data-tab="exp"]', vp);
+  expect(scope, "onglets Parcours : retour à Expérience", await run(page, `return shown($('[data-timeline="exp"]')) && !shown($('[data-timeline="edu"]'));`));
+
+  // Filtres projets
+  const counts = {};
+  for (const f of ["ecole", "perso", "entreprise", "all"]) {
+    await tap(page, `[data-filter="${f}"]`, vp);
+    counts[f] = await run(page, `await wait(200); const v = $$(".proj-card").filter((c) => c.getClientRects().length);
+      return { n: v.length, ok: v.every((c) => "${f}" === "all" || c.dataset.cat === "${f}") };`);
+  }
+  expect(scope, "filtres projets", counts.all.n === 5 && counts.ecole.n === 2 && counts.perso.n === 1 && counts.entreprise.n === 2
+    && Object.values(counts).every((c) => c.ok), Object.entries(counts).map(([k, v]) => `${k}=${v.n}`).join(" "));
+
+  // Défilement complet : révélations, manifeste, barres, retour en haut
+  const s1 = await run(page, `await scrollAll(); return {
+    hidden: $$("[data-reveal]").filter((e) => e.getClientRects().length && Number(getComputedStyle(e).opacity) < 0.99).length,
+    words: $$("#manifesto-text .w").length, lit: $$("#manifesto-text .w.lit").length,
+    bars: $$(".bar__fill").every((b) => b.style.width === b.dataset.pct + "%"),
+    top: $("#scroll-top").classList.contains("show") };`);
+  expect(scope, "révélations [data-reveal] toutes visibles après défilement", s1.hidden === 0, `${s1.hidden} encore masquées`);
+  expect(scope, "manifeste découpé et allumé", s1.words > 5 && s1.lit === s1.words, `${s1.lit}/${s1.words} mots`);
+  expect(scope, "barres de compétences remplies", s1.bars);
+  await overflowCheck(scope, page, vp, "aucun défilement horizontal (après révélations)");
+  expect(scope, "bouton retour en haut affiché", s1.top);
+  await tap(page, "#scroll-top", vp);
+  const y = await run(page, `await wait(2600); return Math.round(scrollY);`);
+  expect(scope, "retour en haut", y < 60, `scrollY ${y}`);
+
+  // Formulaire (Formspree simulé)
+  const invalid = await run(page, `const f = $("#contact-form"); f.reset(); return f.checkValidity();`);
+  await tap(page, '#contact-form button[type="submit"]', vp);
+  expect(scope, "formulaire : validation native des champs requis", !invalid && page.formspree.count === 0);
+  const fill = `const f = $("#contact-form"); f.name.value = "Test smoke"; f.email.value = "test@example.com";
+    f.subject.value = "Smoke test"; f.message.value = "Message de test automatisé (simulation, aucun envoi)."; return true;`;
+  await run(page, fill);
+  page.formspree.mode = "success";
+  await tap(page, '#contact-form button[type="submit"]', vp);
+  const ok = await run(page, `await wait(900); return { msgs: $$(".form__msg").filter(shown).map((m) => m.className.split(" ").pop()),
+    reset: $("#contact-form").name.value === "", live: $$(".form__msg").some((m) => m.getAttribute("role") === "status" || m.closest("[aria-live]")) };`);
+  expect(scope, "formulaire : succès affiché après envoi (simulé)", page.formspree.count === 1 && ok.msgs.join() === "success" && ok.reset, `messages : ${ok.msgs}`);
+  expect(scope, "formulaire : messages annoncés (role=status / aria-live)", ok.live, "", "ÉCART");
+  await run(page, fill);
+  page.formspree.mode = "error";
+  await tap(page, '#contact-form button[type="submit"]', vp);
+  const ko = await run(page, `await wait(900); return { msgs: $$(".form__msg").filter(shown).map((m) => m.className.split(" ").pop()), text: $(".form__msg.error").textContent };`);
+  expect(scope, "formulaire : erreur affichée (simulée)", ko.msgs.join() === "error" && ko.text.length > 0, ko.text);
+  await page.close();
+}
+
+/* ------------------------------------------------------------------ */
+/*  Pages projets                                                      */
+/* ------------------------------------------------------------------ */
+async function checkProject(browser, base, vp, file, { autoplay = false } = {}) {
+  const scope = `${file} @${vp.name}`;
+  console.log(`\n■ ${scope}`);
+  const page = await openPage(browser, `${base}/${file}`, vp);
+  consoleCheck(scope, page);
+  await overflowCheck(scope, page, vp);
+  const nav = await run(page, `return { links: shown($(".nav__links")), back: $$(".nav a").filter(shown).map((a) => a.textContent.trim()).join(" | ") };`);
+  report(scope, "navigation", "INFO", nav.links ? "liens de nav visibles" : `pas de menu ; liens visibles : ${nav.back}`);
+  await tap(page, ".pd-thumb:nth-child(3)", vp);
+  const g = await run(page, `const slides = $$(".pd-window__body img"), thumbs = $$(".pd-thumb");
+    return { slide: slides.findIndex((s) => s.classList.contains("active")), thumb: thumbs.findIndex((t) => t.classList.contains("active")),
+      title: $(".pd-window__title").textContent === thumbs[2].dataset.title, visible: shown(slides[2]),
+      thumbSize: Math.round(Math.min(thumbs[0].getBoundingClientRect().width, thumbs[0].getBoundingClientRect().height)) };`);
+  expect(scope, "galerie : vignette → image et titre", g.slide === 2 && g.thumb === 2 && g.title && g.visible, JSON.stringify(g));
+  if (vp.touch) expect(scope, "galerie : vignettes ≥ 44 px", g.thumbSize >= 44, `${g.thumbSize} px`, "ÉCART");
+  if (autoplay) {
+    await page.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 2, y: 2 });
+    const before = await run(page, `return $$(".pd-window__body img").findIndex((s) => s.classList.contains("active"));`);
+    const after = await run(page, `await wait(6600); return $$(".pd-window__body img").findIndex((s) => s.classList.contains("active"));`);
+    expect(scope, "galerie : défilement automatique (6 s)", after === (before + 1) % 4, `${before} → ${after}`);
+  }
+  const s = await run(page, `const anim = document.documentElement.classList.contains("pd-anim"); await scrollAll();
+    return { anim, pending: $$("[data-reveal]").filter((e) => !e.classList.contains("in")).length, top: $("#scroll-top").classList.contains("show") };`);
+  expect(scope, "révélations (html.pd-anim → .in)", s.anim && s.pending === 0, `${s.pending} non révélées`);
+  expect(scope, "bouton retour en haut affiché", s.top);
+  await tap(page, "#scroll-top", vp);
+  expect(scope, "retour en haut", await run(page, `await wait(2200); return scrollY < 60;`));
+  await page.close();
+}
+
+/* ------------------------------------------------------------------ */
+/*  Page SysTrack et MiniTrack (checklist 8.4)                         */
+/* ------------------------------------------------------------------ */
+async function checkSysTrack(browser, base, vp) {
+  const scope = `systrack @${vp.name}`;
+  console.log(`\n■ ${scope}`);
+  let page = await openPage(browser, `${base}/portfolio-details-systrack.html#minitrack`, vp);
+  consoleCheck(scope, page);
+  await overflowCheck(scope, page, vp);
+  const a = await run(page, `const app = $("#minitrack-app"); return { top: Math.round($("#minitrack").getBoundingClientRect().top), kids: app.children.length,
+    notice: $(".demo-notice").textContent.includes("sans connexion"), lenisPrevent: app.hasAttribute("data-lenis-prevent"),
+    width: Math.round(app.getBoundingClientRect().right), inputs: Math.min(...$$("input, select, textarea", app).map((i) => parseFloat(getComputedStyle(i).fontSize))) };`);
+  expect(scope, "ancre #minitrack depuis une autre page", Math.abs(a.top) < 140, `${a.top} px`);
+  expect(scope, "MiniTrack rendu dans #minitrack-app", a.kids > 0);
+  expect(scope, "notice « sans connexion »", a.notice);
+  expect(scope, "démo dans la largeur de l'écran", a.width <= vp.width, `bord droit ${a.width} px`);
+  expect(scope, "data-lenis-prevent sur #minitrack-app", a.lenisPrevent, "", "ÉCART");
+  if (vp.touch) expect(scope, "champs MiniTrack ≥ 16 px", a.inputs >= 16, `${a.inputs} px`, "ÉCART");
+
+  const mt = (body) => run(page, `const app = $("#minitrack-app"); const q = (s) => app.querySelector(s); const qa = (s) => [...app.querySelectorAll(s)];
+    const act = async (name, extra = "") => { const el = q('[data-act="' + name + '"]' + extra); if (!el) throw new Error("action absente : " + name + extra); el.click(); await wait(350); return el; };
+    const toast = () => (q("[data-toasts]")?.textContent || "").trim(); const cart = () => Number(q("[data-cart-count]")?.textContent || 0);
+    ${body}`);
+  const step = async (label, body) => {
+    try { const r = await mt(body); expect(scope, `démo : ${label}`, r.ok, r.detail || ""); } catch (e) { report(scope, `démo : ${label}`, "ÉCHEC", e.message.slice(0, 160)); }
+  };
+  await step("changer de projet", `const sel = q('[data-act="project"]'); const before = q("[data-content]").textContent;
+    sel.value = "PB"; sel.dispatchEvent(new Event("change", { bubbles: true })); await wait(400);
+    const changed = q("[data-content]").textContent !== before; sel.value = "PA"; sel.dispatchEvent(new Event("change", { bubbles: true })); await wait(300);
+    return { ok: changed, detail: "contenu mis à jour" };`);
+  await step("panier : ajout, tiroir, quantité, validation", `await act("nav", '[data-view="equipments"]'); const c0 = cart(); await act("cart-add");
+    const added = cart() === c0 + 1; await act("cart-open"); const open = q("[data-drawer]").classList.contains("is-open");
+    const qty = q('[data-drawer] [data-act="cart-set"]'); const q0 = Number(qty.value); await act("cart-inc"); const q1 = Number(q('[data-drawer] [data-act="cart-set"]').value);
+    await act("cart-checkout"); const confirm = q("[data-modal]").classList.contains("is-open"); await act("cart-confirm"); await wait(300);
+    return { ok: added && open && q1 === q0 + 1 && confirm && cart() === 0, detail: "panier " + c0 + "→" + (c0 + 1) + ", qté " + q0 + "→" + q1 + ", confirmation, panier final " + cart() };`);
+  await step("déplier un kit métier", `await act("nav", '[data-view="kits"]'); const c0 = cart(); await act("kit-deploy"); const c1 = cart();
+    if (q("[data-drawer]").classList.contains("is-open")) await act("cart-close"); await act("cart-open"); const clear = q('[data-act="cart-clear"]'); if (clear) { clear.click(); await wait(350); } await act("cart-close");
+    return { ok: c1 > c0, detail: "panier " + c0 + "→" + c1 };`);
+  await step("clôturer une préparation", `await act("nav", '[data-view="preparations"]'); await act("prep-open"); await act("prep-fill");
+    const ready = qa('[data-act="prep-status"]').find((x) => /prête/i.test(x.textContent)); if (!ready) throw new Error("bouton « Marquer prête » absent");
+    ready.click(); await wait(400); await act("prep-close"); await wait(200);
+    const closed = !q('[data-act="prep-close"]') && /clôturée/i.test(toast());
+    return { ok: closed, detail: toast().split(/(?=PREP-)/).pop().slice(0, 70) };`);
+  await step("ouvrir un ticket RMA", `await act("nav", '[data-view="rma"]'); const n0 = qa('[data-act="rma-del"]').length; await act("rma-new");
+    const open = q("[data-modal]").classList.contains("is-open"); const reason = q("[data-modal] textarea"); if (reason) reason.value = "Défaut constaté (smoke test)";
+    await act("rma-create"); await wait(300); const n1 = qa('[data-act="rma-del"]').length;
+    return { ok: open && n1 === n0 + 1 && !q("[data-modal]").classList.contains("is-open"), detail: "tickets " + n0 + "→" + n1 };`);
+  await step("journal d'audit", `await act("nav", '[data-view="audit"]'); const rows = qa("[data-content] .mt-feed li, [data-content] tbody tr").length; return { ok: rows > 0, detail: rows + " entrées" };`);
+  await step("rechercher et filtrer les équipements", `await act("nav", '[data-view="equipments"]'); const n0 = qa('[data-act="eq-detail"]').length;
+    const input = q('[data-act="eq-search"]'); input.value = "câble"; input.dispatchEvent(new Event("input", { bubbles: true })); await wait(500);
+    const n1 = qa('[data-act="eq-detail"]').length; input.value = ""; input.dispatchEvent(new Event("input", { bubbles: true })); await wait(300);
+    return { ok: n1 > 0 && n1 < n0, detail: n0 + " → " + n1 + " résultats" };`);
+  await step("QR code d'un équipement", `await act("qr"); const m = q("[data-modal]"); const ok = m.classList.contains("is-open") && !!m.querySelector("svg, canvas, img");
+    await act("modal-close"); return { ok, detail: "" };`);
+  await step("exporter les 3 CSV", `const blobs = []; const orig = URL.createObjectURL; URL.createObjectURL = (b) => { blobs.push(b); return orig.call(URL, b); };
+    const anchorClick = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () {};
+    try { await act("nav", '[data-view="equipments"]'); await act("export-eq"); await act("nav", '[data-view="movements"]'); await act("export-mov");
+      await act("nav", '[data-view="audit"]'); await act("export-audit"); } finally { URL.createObjectURL = orig; HTMLAnchorElement.prototype.click = anchorClick; }
+    const texts = await Promise.all(blobs.map((b) => b.text()));
+    const ok = texts.length === 3 && texts.every((t) => t.includes(";") && t.split("\\r\\n").length >= 2) && blobs.every((b) => /csv/.test(b.type));
+    return { ok, detail: texts.map((t, i) => blobs[i].type + " " + t.split("\\r\\n").length + " lignes").join(", ") };`);
+  await step("thème clair/sombre", `const t0 = app.dataset.theme; await act("theme"); const t1 = app.dataset.theme; await act("theme");
+    return { ok: t0 !== t1 && app.dataset.theme === t0, detail: t0 + " → " + t1 + " → " + app.dataset.theme };`);
+
+  // Plein écran (clic réel), recouvrement, Échap, sortie par le bouton
+  await run(page, `$('#minitrack-app [data-act="nav"][data-view="equipments"]').click(); await wait(300); return true;`);
+  await tap(page, '#minitrack-app [data-act="full"]', vp);
+  const fs = await run(page, `const app = $("#minitrack-app"); return { full: app.classList.contains("is-full"), locked: document.body.classList.contains("mt-locked"),
+    covered: ["full", "theme", "reset", "cart-open", "project"].map((n) => [n, app.querySelector('[data-act="' + n + '"]')]).filter(([, e]) => e && e.getClientRects().length)
+      .map(([n, e]) => [n, hit(e)]).filter(([, h]) => !h.ok).map(([n, h]) => n + " (sous " + h.by + ")") };`);
+  expect(scope, "plein écran : ouverture", fs.full && fs.locked);
+  expect(scope, "plein écran : barre de la démo cliquable (rien par-dessus)", fs.covered.length === 0, fs.covered.join(", "));
+  const m0 = await run(page, `$('#minitrack-app [data-act="qr"]').click(); await wait(300); return $("#minitrack-app [data-modal]").classList.contains("is-open");`);
+  await escape(page);
+  const e1 = await run(page, `const app = $("#minitrack-app"); return { modal: app.querySelector("[data-modal]").classList.contains("is-open"), full: app.classList.contains("is-full") };`);
+  expect(scope, "Échap ferme la modale (plein écran conservé)", m0 && !e1.modal && e1.full);
+  const d0 = await run(page, `$('#minitrack-app [data-act="cart-open"]').click(); await wait(300); return $("#minitrack-app [data-drawer]").classList.contains("is-open");`);
+  await escape(page);
+  const e2 = await run(page, `return { drawer: $("#minitrack-app [data-drawer]").classList.contains("is-open"), full: $("#minitrack-app").classList.contains("is-full") };`);
+  expect(scope, "Échap ferme le tiroir (plein écran conservé)", d0 && !e2.drawer && e2.full);
+  await escape(page);
+  const e3 = await run(page, `return { full: $("#minitrack-app").classList.contains("is-full"), locked: document.body.classList.contains("mt-locked") };`);
+  expect(scope, "Échap quitte le plein écran et rend le défilement", !e3.full && !e3.locked);
+  const btn = await run(page, `const b = $('#minitrack-app [data-act="full"]'); b.click(); await wait(300); const inFull = $("#minitrack-app").classList.contains("is-full");
+    $('#minitrack-app [data-act="full"]').click(); await wait(300); return inFull && !$("#minitrack-app").classList.contains("is-full") && !document.body.classList.contains("mt-locked");`);
+  expect(scope, "plein écran : aller-retour par le bouton", btn);
+  await step("réinitialiser", `await act("nav", '[data-view="equipments"]'); await act("cart-add"); await act("reset"); await wait(300);
+    return { ok: cart() === 0 && /réinitialis/i.test(toast()), detail: toast().slice(0, 70) };`);
+  const scroll = await run(page, `const y0 = scrollY; window.scrollBy(0, 400); await wait(300); return { moved: scrollY !== y0, overflow: getComputedStyle(document.body).overflow };`);
+  expect(scope, "page défilable après la démo", scroll.moved && scroll.overflow !== "hidden", `overflow ${scroll.overflow}`);
+  await page.close();
+}
+
+/* ------------------------------------------------------------------ */
+/*  Passes « mouvement réduit » et « sans JavaScript »                 */
+/* ------------------------------------------------------------------ */
+async function checkReduced(browser, base, vp) {
+  const scope = `mouvement réduit @${vp.name}`;
+  console.log(`\n■ ${scope}`);
+  const page = await openPage(browser, base + "/index.html", vp, { reduced: true });
+  const r = await run(page, `const t1 = $("#typed").textContent; await wait(1500); return {
+    anim: document.documentElement.classList.contains("anim"), lenis: document.documentElement.classList.contains("lenis"),
+    hidden: $$("[data-reveal]").filter((e) => e.getClientRects().length && Number(getComputedStyle(e).opacity) < 0.99).length,
+    bars: $$(".bar__fill").every((b) => b.style.width === b.dataset.pct + "%"),
+    lit: $$("#manifesto-text .w").every((w) => w.classList.contains("lit")), typedFrozen: t1 === $("#typed").textContent };`);
+  consoleCheck(scope, page);
+  expect(scope, "pas de Lenis", !r.lenis);
+  expect(scope, "contenu entièrement visible", !r.anim && r.hidden === 0, `${r.hidden} masqués`);
+  expect(scope, "barres remplies d'office", r.bars);
+  expect(scope, "manifeste entièrement allumé", r.lit);
+  expect(scope, "machine à écrire figée", r.typedFrozen, "", "ÉCART");
+  await page.close();
+}
+
+async function checkNoJs(browser, base, vp) {
+  const scope = `sans JS @${vp.name}`;
+  console.log(`\n■ ${scope}`);
+  let page = await openPage(browser, base + "/index.html", vp, { noJs: true });
+  await page.send("Emulation.setScriptExecutionDisabled", { value: false });
+  const r = await run(page, `return {
+    hidden: $$("[data-reveal], [data-hero]").filter((e) => e.getClientRects().length && Number(getComputedStyle(e).opacity) < 0.99).length,
+    role: $("#typed").textContent.trim(), form: $("#contact-form").getAttribute("action") === "https://formspree.io/f/xnjowgel" && $("#contact-form").method === "post",
+    msgs: $$(".form__msg").filter(shown).map((m) => m.className.split(" ").pop()), sections: $$("main section").filter(shown).length,
+    bars: $$(".bar__fill").filter((b) => b.getBoundingClientRect().width > 0).length, total: $$(".bar__fill").length };`);
+  expect(scope, "accueil : tout le contenu visible", r.hidden === 0 && r.sections >= 7, `${r.hidden} masqués, ${r.sections} sections`);
+  expect(scope, "formulaire en POST natif vers Formspree", r.form);
+  expect(scope, "messages du formulaire masqués", r.msgs.length === 0, r.msgs.join(", "));
+  expect(scope, "ligne de rôle du hero renseignée", r.role.length > 0, "vide sans JS (texte injecté par JS)", "ÉCART");
+  expect(scope, "barres de compétences lisibles", r.bars === r.total, `${r.bars}/${r.total} remplies`, "ÉCART");
+  await page.close();
+  page = await openPage(browser, base + "/portfolio-details.html", vp, { noJs: true });
+  await page.send("Emulation.setScriptExecutionDisabled", { value: false });
+  expect(scope, "page projet : contenu et première image visibles", await run(page,
+    `return $$("[data-reveal]").every((e) => Number(getComputedStyle(e).opacity) > 0.99) && shown($(".pd-window__body img.active"));`));
+  await page.close();
+  page = await openPage(browser, base + "/portfolio-details-systrack.html", vp, { noJs: true });
+  await page.send("Emulation.setScriptExecutionDisabled", { value: false });
+  expect(scope, "SysTrack : notice et message <noscript> visibles", await run(page,
+    `return shown($(".demo-notice")) && document.body.innerText.includes("Activez JavaScript");`));
+  await page.close();
+}
+
+/* ------------------------------------------------------------------ */
+/*  Captures pleine page                                               */
+/* ------------------------------------------------------------------ */
+async function captures(browser, base) {
+  await mkdir(shotsDir, { recursive: true });
+  for (const vp of [VIEWPORTS[0], VIEWPORTS[2]]) {
+    for (const file of ALL_PAGES) {
+      // Mouvement réduit : état final des animations, rendu déterministe.
+      const page = await openPage(browser, `${base}/${file}`, vp, { reduced: true });
+      await run(page, `await scrollAll(); window.scrollTo(0, 0); await wait(600); return true;`);
+      const height = await run(page, `return document.documentElement.scrollHeight;`);
+      const chunk = 6000;
+      const parts = Math.ceil(height / chunk);
+      for (let i = 0; i < parts; i++) {
+        const y = i * chunk;
+        const { data } = await page.send("Page.captureScreenshot", {
+          format: "webp", quality: 72, captureBeyondViewport: true,
+          clip: { x: 0, y, width: vp.width, height: Math.min(chunk, height - y), scale: 1 }
+        });
+        const name = `${file.replace(".html", "")}-${vp.name}${parts > 1 ? "-" + (i + 1) : ""}.webp`;
+        await writeFile(path.join(shotsDir, name), Buffer.from(data, "base64"));
+        console.log(`  capture ${name} (${vp.width}×${Math.min(chunk, height - y)})`);
+      }
+      await page.close();
+    }
+  }
+}
+
+/* ------------------------------------------------------------------ */
+execFileSync(process.execPath, [path.join(root, "scripts/build.mjs")], { stdio: "ignore" });
+const server = createPreviewServer();
+await new Promise((r) => server.listen(0, "127.0.0.1", r));
+const base = `http://127.0.0.1:${server.address().port}`;
+const browser = await launchBrowser();
+try {
+  if (shotsDir) {
+    await captures(browser, base);
+  } else {
+    for (const vp of VIEWPORTS) {
+      await checkHome(browser, base, vp);
+      for (const file of GALLERY_PAGES) await checkProject(browser, base, vp, file, { autoplay: vp.name === "1440" && file === GALLERY_PAGES[0] });
+      await checkSysTrack(browser, base, vp);
+    }
+    for (const vp of [VIEWPORTS[0], VIEWPORTS[2]]) await checkReduced(browser, base, vp);
+    for (const vp of [VIEWPORTS[0], VIEWPORTS[2]]) await checkNoJs(browser, base, vp);
+    const count = (s) => results.filter((r) => r.status === s).length;
+    console.log(`\nBilan : ${count("OK")} OK · ${count("ÉCHEC")} ÉCHEC · ${count("ÉCART")} ÉCART · ${count("INFO")} INFO`);
+    if (args.includes("--json")) await writeFile(args[args.indexOf("--json") + 1], JSON.stringify(results, null, 2));
+    process.exitCode = count("ÉCHEC") ? 1 : 0;
+  }
+} finally {
+  await browser.close();
+  server.close();
+}

@@ -5,7 +5,8 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "test": "node --test --test-concurrency=1",
-    "preview": "node scripts/preview.mjs"
+    "preview": "node scripts/preview.mjs",
+    "smoke": "node scripts/smoke.mjs"
   },
   "engines": { "node": ">=22" }
 }
