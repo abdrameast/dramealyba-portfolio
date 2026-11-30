@@ -116,7 +116,7 @@ Le smoke test **ne contacte jamais Formspree** : il intercepte la requête et si
 | A11 | 🤖 Retour en haut : bouton visible après 600 px, ramène en haut | ✓ | ✓ |
 | A12 | 🤖 Formulaire vide → validation native, aucun envoi | ✓ | ✓ |
 | A13 | 🤖 Formulaire rempli → « Envoi en cours… », puis succès et champs vidés (réponse simulée) ; erreur simulée → message d'erreur | ✓ | ✓ |
-| A14 | Manuel (phase 5 uniquement) : **un envoi réel** vers Formspree avec JS, et un **sans JS** (redirection Formspree) | ✓ | ✓ |
+| A14 | Manuel (phase 5) : **un envoi réel** vers Formspree avec JS, et un **sans JS** (redirection Formspree). **Fait le 30/11/2026 avec JS**, depuis la prévisualisation locale : message de test (adresse fictive `test@example.com`) accepté par Formspree ; seul le message de succès s’affiche, les champs sont vidés, le bouton est réactivé, console sans erreur. Envoi sans JS : non effectué (un second e-mail) ; formulaire en POST natif vérifié par les tests et le smoke. | ✓ | ✓ |
 | A15 | 🤖 Curseur : apparaît au mouvement, état FOCUS sur un lien, masqué au-dessus de MiniTrack ; absent au toucher et en mouvement réduit | ✓ | ✓ |
 | A16 | Manuel : la barre de progression avance ; le lien actif de la nav suit la section ; la nav prend son fond après le premier défilement | ✓ | ✓ |
 
