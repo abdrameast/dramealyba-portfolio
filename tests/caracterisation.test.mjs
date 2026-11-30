@@ -208,11 +208,36 @@ test("les CSS publics gardent la racine à 16 px, isolent MiniTrack et n'ont d'�
           assert.ok(!size || /^(16px|100%|1rem)$/.test(size[1].trim()), `${sheet} : html { font-size: ${size?.[1]} }`);
         }
         if (sheet !== "assets/css/minitrack.css") {
-          assert.doesNotMatch(selector, /\.mt(?:[\s.:#[>+~-]|$)/, `${sheet} cible MiniTrack : ${selector}`);
+          // body.mt-locked est un état posé par la démo sur <body> : le lire est permis.
+          assert.doesNotMatch(selector.replace(/body\.mt-locked\b/g, "body"), /\.mt(?:[\s.:#[>+~-]|$)/, `${sheet} cible MiniTrack : ${selector}`);
         }
         if (/\[data-reveal/.test(selector) && /(?:^|;)\s*(?:opacity\s*:\s*0(?:[;\s]|$)|visibility\s*:\s*hidden)/.test(body)) {
           assert.match(selector, /html\.(?:pd-)?anim\b/, `${sheet} : état caché hors .anim : ${selector}`);
         }
+      }
+    }
+  }
+});
+
+// Règles CSS (hors commentaires) d'une feuille publiée : [sélecteur, déclarations].
+async function cssRules(sheet) {
+  const css = (await readFile(path.join(dist, sheet), "utf8")).replace(/\/\*[\s\S]*?\*\//g, "");
+  return [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].flatMap(([, selectors, body]) =>
+    selectors.split(",").map((s) => [s.trim(), body]));
+}
+
+test("le cadre de MiniTrack ne piège pas le plein écran de la démo", async () => {
+  // Ancêtres de #minitrack-app : un contexte d'empilement ou un bloc conteneur ici
+  // enferme .mt.is-full (position: fixed; z-index: 9999) sous la nav fixe.
+  const frame = /(^|\s)\.(demo-band|demo-wrap|demo-stage)$/;
+  const forbidden = /(?:^|;)\s*(transform|filter|backdrop-filter|perspective|clip-path|will-change|contain|mix-blend-mode|z-index)\s*:/;
+  for (const sheet of ["assets/css/portfolio.css", "assets/css/portfolio-details.css", "assets/css/motion.css", "assets/css/tokens.css"]) {
+    const rules = await cssRules(sheet);
+    for (const [selector, body] of rules.filter(([s]) => frame.test(s))) {
+      assert.doesNotMatch(body, forbidden, `${sheet} : ${selector}`);
+      if (/isolation\s*:\s*isolate/.test(body) && !/mt-locked/.test(selector)) {
+        assert.ok(rules.some(([s, b]) => /body\.mt-locked\b/.test(s) && s.endsWith(selector.trim().split(/\s+/).pop()) && /isolation\s*:\s*auto/.test(b)),
+          `${sheet} : ${selector} isole le cadre sans le libérer sous body.mt-locked`);
       }
     }
   }

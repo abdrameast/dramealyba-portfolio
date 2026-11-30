@@ -569,6 +569,12 @@ html.pd-anim [data-reveal].in { opacity: 1; transform: none; }
   overflow: hidden;
   isolation: isolate;
 }
+/* Plein écran MiniTrack (body.mt-locked, posé par minitrack.js) : le cadre ne
+   doit plus former de contexte d'empilement, sinon le z-index de .mt.is-full
+   reste enfermé sous la nav fixe (z-index 1000) qui recouvre alors la barre de
+   la démo. Les décors du cadre, cachés par la démo plein écran, n'ont plus
+   besoin de l'isolation à ce moment-là. */
+body.mt-locked .demo-band { isolation: auto; }
 .demo-band::before {
   content: "";
   position: absolute; inset: 0;
