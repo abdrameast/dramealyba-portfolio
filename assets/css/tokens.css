@@ -3,11 +3,9 @@
    Base 16 px : 1rem = 16px. Ce fichier ne fixe JAMAIS html { font-size } :
    minitrack.css dimensionne toute la démo en rem.
 
-   Transition : portfolio.css, chargé après ce fichier, garde ses anciens
-   jetons (--paper, --ink, --muted, --line…) et, pour les noms communs
-   (--gutter, --radius, --radius-lg, --accent-soft, --ease-out), sa valeur
-   l'emporte encore. Les composants passeront aux jetons ci-dessous au fil
-   de leur refonte ; aucun composant actuel ne les consomme encore.
+   Toutes les feuilles du site lisent ces jetons (le design d'origine a été
+   retiré en phase 6). --line reste un alias de --border-subtle, lu par
+   minitrack.css pour la notice de la démo.
    ===================================================================== */
 
 :root {
@@ -98,6 +96,7 @@
   --text-invert: #000;
   --border-bold: #fff;
   --border-subtle: #313033;
+  --line: #313033;                                    /* alias lu par minitrack.css (.demo-notice) */
   --button-bg: rgba(185, 185, 185, 0.2);
   --glass-bg: rgba(185, 185, 185, 0.4);
 }
@@ -115,6 +114,7 @@
   --text-invert: #fff;
   --border-bold: #15141a;
   --border-subtle: rgba(21, 20, 26, 0.12);
+  --line: rgba(21, 20, 26, 0.12);
   --button-bg: rgba(21, 20, 26, 0.08);
   --glass-bg: rgba(243, 241, 234, 0.6);
 }
@@ -134,6 +134,7 @@
     --text-invert: #fff;
     --border-bold: #15141a;
     --border-subtle: rgba(21, 20, 26, 0.12);
+    --line: rgba(21, 20, 26, 0.12);
     --button-bg: rgba(21, 20, 26, 0.08);
     --glass-bg: rgba(243, 241, 234, 0.6);
   }

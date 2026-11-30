@@ -3,8 +3,7 @@
    Canvas éditorial sombre par défaut, thème clair en option (tokens.css).
    Les composants ne codent aucune couleur de thème en dur : ils lisent
    --bg, --text-*, --border-*, --button-bg, --glass-bg.
-   Chargé par les 5 pages. Les pages projets chargent ensuite
-   portfolio-legacy.css (design d'origine) jusqu'à leur refonte (phase 6).
+   Chargé par les 5 pages ; les pages projets ajoutent portfolio-details.css.
    ===================================================================== */
 
 /* ------------------------------------------------------------------ */
@@ -35,7 +34,8 @@ strong { font-weight: 600; color: var(--text-bold); }
 ::selection { background: var(--accent); color: #fff; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .hero__pills, .chips, .skill-rows, .service-rows, .contact__info, .tl-body ul { list-style: none; margin: 0; padding: 0; }
-.wrap {
+.wrap,
+.container {
   width: 100%;
   max-width: 90rem;
   margin-inline: auto;

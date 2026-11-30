@@ -19,7 +19,6 @@
     <link rel="stylesheet" href="assets/vendor/bootstrap-icons/bootstrap-icons.min.css" />
     <link rel="stylesheet" href="assets/css/tokens.css" />
     <link rel="stylesheet" href="assets/css/portfolio.css" />
-    <link rel="stylesheet" href="assets/css/portfolio-legacy.css" />
     <link rel="stylesheet" href="assets/css/portfolio-details.css" />
     <link rel="stylesheet" href="assets/css/motion.css" />
     <noscript><link rel="stylesheet" href="assets/css/nojs.css" /></noscript>
@@ -33,7 +32,7 @@
     <div class="scroll-progress" aria-hidden="true"></div>
 
     <!-- Navigation : barre en haut de page, pilule de verre au défilement -->
-    <header class="nav dark" id="nav">
+    <header class="nav" id="nav">
       <div class="nav__inner">
         <div class="nav__start">
           <button class="nav__menu" id="burger" type="button" aria-controls="menu" aria-expanded="false" aria-label="Ouvrir le menu">
@@ -102,7 +101,6 @@
           <div class="menu__foot">
             <a href="mailto:dramealyba@gmail.com">dramealyba@gmail.com</a>
             <a href="tel:+33782306535">+33 7 82 30 65 35</a>
-            <a href="assets/cv/cv-aly-ba-drame.pdf" target="_blank" rel="noopener">CV (PDF)<span class="sr-only">, 77 Ko, s’ouvre dans un nouvel onglet</span></a>
             <span>Paris, France</span>
           </div>
         </div>
@@ -111,62 +109,46 @@
 
     <main>
       <!-- Hero -->
-      <section class="pd-hero" data-theme="dark">
-        <span class="pd-hero__num">03</span>
-        <div class="container">
+      <section class="pd-hero" data-theme="auto">
+        <div class="wrap">
           <nav class="pd-breadcrumb" aria-label="Fil d'Ariane">
             <a href="index.html">Accueil</a><span class="sep">/</span>
             <a href="index.html#projects">Projets</a><span class="sep">/</span>
             <span class="current">Borne de Commande</span>
           </nav>
-          <div class="pd-hero__tags">
-            <span class="pd-hero__tag"><i class="bi bi-window"></i> WPF / C# (.NET)</span>
-            <span class="pd-hero__tag"><i class="bi bi-database"></i> MySQL / JSON</span>
-            <span class="pd-hero__tag"><i class="bi bi-shop"></i> Application restaurant</span>
-          </div>
-          <h1 class="pd-hero__title">Borne de <em>Commande</em></h1>
+          <h1 class="pd-hero__title" data-split>Borne de commande</h1>
           <p class="pd-hero__lead">
             Application de bureau WPF simulant une borne de commande interactive pour
             restaurant — gestion du menu, du panier client et d'un back-office
             d'administration complet.
           </p>
+          <dl class="pd-meta">
+            <div><dt>Type</dt><dd>Application desktop</dd></div>
+            <div><dt>Contexte</dt><dd>École · projet personnel</dd></div>
+            <div><dt>Stack</dt><dd>C# / .NET · WPF · XAML · MySQL / JSON · BCrypt</dd></div>
+          </dl>
           <div class="pd-hero__actions">
-            <span class="pd-status"><span class="dot"></span> Projet personnel</span>
-            <a href="index.html#projects" class="btn btn--ghost"><i class="bi bi-arrow-left"></i> Retour aux projets</a>
+            <span class="pd-status"><span class="nav__status" aria-hidden="true"></span> Projet personnel</span>
           </div>
+        </div>
+        <div class="wrap">
+          <figure class="pd-cover vt-borne" data-mask="angled">
+            <div class="mask__inner">
+              <img src="assets/img/portfolio/borne-1.png" alt="Écran d'accueil de la borne de commande" width="1356" height="950" fetchpriority="high" />
+            </div>
+          </figure>
         </div>
       </section>
 
-      <div class="pd-main" data-theme="light">
+      <div class="pd-main" data-theme="auto">
         <div class="container">
-          <!-- Gallery -->
-          <div class="pd-gallery-wrap" data-gallery data-reveal>
-            <div class="pd-window">
-              <div class="pd-window__bar">
-                <div class="pd-window__dots"><span></span><span></span><span></span></div>
-                <span class="pd-window__title">borne · accueil client</span>
-              </div>
-              <div class="pd-window__body">
-                <img class="active" src="assets/img/portfolio/borne-1.png" alt="Écran d'accueil — choix du type de commande" />
-                <img src="assets/img/portfolio/borne-2.png" alt="Interface de commande — catalogue et panier" />
-                <img src="assets/img/portfolio/borne-3.png" alt="Interface d'administration — gestion des plats" />
-                <img src="assets/img/portfolio/borne-4.png" alt="Panneau de configuration — couleur et paramètres" />
-              </div>
-            </div>
-            <div class="pd-thumbs">
-              <button class="pd-thumb active" data-title="borne · accueil client"><img src="assets/img/portfolio/borne-1.png" alt="" /></button>
-              <button class="pd-thumb" data-title="borne · commande"><img src="assets/img/portfolio/borne-2.png" alt="" /></button>
-              <button class="pd-thumb" data-title="borne · administration"><img src="assets/img/portfolio/borne-3.png" alt="" /></button>
-              <button class="pd-thumb" data-title="borne · configuration"><img src="assets/img/portfolio/borne-4.png" alt="" /></button>
-            </div>
-          </div>
-
           <div class="pd-layout">
             <!-- Main column -->
             <div class="pd-content">
               <!-- Overview -->
               <section class="pd-section" data-reveal>
                 <div class="pd-overview">
+                  <span class="pd-eyebrow">Introduction</span>
                   <h2>Une borne de commande de A à Z en C#</h2>
                   <p class="pd-lead">
                     Application desktop développée en WPF (.NET / C#) simulant une
@@ -189,6 +171,29 @@
                 </div>
               </section>
 
+              <!-- Gallery -->
+              <div class="pd-gallery-wrap" data-gallery data-reveal>
+                <div class="pd-window">
+                  <div class="pd-window__bar">
+                    <div class="pd-window__dots"><span></span><span></span><span></span></div>
+                    <span class="pd-window__title">borne · accueil client</span>
+                  </div>
+                  <div class="pd-window__body">
+                    <img class="active" src="assets/img/portfolio/borne-1.png" alt="Écran d'accueil — choix du type de commande" />
+                    <img src="assets/img/portfolio/borne-2.png" alt="Interface de commande — catalogue et panier" />
+                    <img src="assets/img/portfolio/borne-3.png" alt="Interface d'administration — gestion des plats" />
+                    <img src="assets/img/portfolio/borne-4.png" alt="Panneau de configuration — couleur et paramètres" />
+                  </div>
+                </div>
+                <div class="pd-thumbs">
+                  <button class="pd-thumb active" data-title="borne · accueil client"><img src="assets/img/portfolio/borne-1.png" alt="" /></button>
+                  <button class="pd-thumb" data-title="borne · commande"><img src="assets/img/portfolio/borne-2.png" alt="" /></button>
+                  <button class="pd-thumb" data-title="borne · administration"><img src="assets/img/portfolio/borne-3.png" alt="" /></button>
+                  <button class="pd-thumb" data-title="borne · configuration"><img src="assets/img/portfolio/borne-4.png" alt="" /></button>
+                </div>
+              </div>
+
+
               <!-- Metrics -->
               <section class="pd-section" data-reveal>
                 <div class="pd-metrics">
@@ -201,8 +206,7 @@
 
               <!-- Architecture -->
               <section class="pd-section" data-reveal>
-                <span class="pd-eyebrow">Architecture</span>
-                <h3 class="pd-section__title">Architecture en couches illustrée</h3>
+                <header class="pd-section__head"><span class="pd-eyebrow">Architecture</span><h3 class="pd-section__title">Architecture en couches illustrée</h3></header>
                 <div class="pd-arch">
                   <p class="pd-arch__title">Flux utilisateur — Écran client → Validation → Back-office</p>
                   <div class="pd-flow">
@@ -234,8 +238,7 @@
 
               <!-- Stack -->
               <section class="pd-section" data-reveal>
-                <span class="pd-eyebrow">Technologies</span>
-                <h3 class="pd-section__title">Stack technique</h3>
+                <header class="pd-section__head"><span class="pd-eyebrow">Technologies</span><h3 class="pd-section__title">Stack technique</h3></header>
                 <div class="pd-stack">
                   <div>
                     <h5>Interface — Couche présentation</h5>
@@ -254,8 +257,7 @@
 
               <!-- Features -->
               <section class="pd-section" data-reveal>
-                <span class="pd-eyebrow">Fonctionnalités</span>
-                <h3 class="pd-section__title">Fonctionnalités principales</h3>
+                <header class="pd-section__head"><span class="pd-eyebrow">Fonctionnalités</span><h3 class="pd-section__title">Fonctionnalités principales</h3></header>
                 <div class="pd-features">
                   <div class="pd-feature">
                     <div class="pd-feature__icon"><i class="bi bi-ui-checks"></i></div>
@@ -292,8 +294,7 @@
 
               <!-- Challenges -->
               <section class="pd-section" data-reveal>
-                <span class="pd-eyebrow">Ingénierie</span>
-                <h3 class="pd-section__title">Défis techniques relevés</h3>
+                <header class="pd-section__head"><span class="pd-eyebrow">Ingénierie</span><h3 class="pd-section__title">Défis techniques relevés</h3></header>
                 <div class="pd-challenges">
                   <div class="pd-challenge">
                     <div class="pd-challenge__n">01</div>
@@ -328,8 +329,7 @@
 
               <!-- Tech badges -->
               <section class="pd-section" data-reveal>
-                <span class="pd-eyebrow">Stack technologique</span>
-                <h3 class="pd-section__title">Outils & technologies</h3>
+                <header class="pd-section__head"><span class="pd-eyebrow">Stack technologique</span><h3 class="pd-section__title">Outils & technologies</h3></header>
                 <div class="pd-techs">
                   <span class="pd-tech">C# / .NET</span><span class="pd-tech">WPF</span>
                   <span class="pd-tech">XAML</span><span class="pd-tech">Architecture en couches</span>
@@ -370,46 +370,71 @@
           </div>
         </div>
       </div>
+      <!-- ===================== PROJET SUIVANT ===================== -->
+      <section class="pd-next" data-theme="auto" aria-label="Projet suivant">
+        <div class="wrap">
+          <a class="pd-next__link" href="portfolio-details-systrack.html" data-transition data-cursor-text="Ouvrir">
+            <span class="pd-next__k">Projet suivant</span>
+            <span class="pd-next__title">SysTrack</span>
+            <span class="pd-next__type">ERP web métier · Entreprise · Assystem, 2024 – 2026</span>
+            <span class="pd-next__visual vt-systrack" aria-hidden="true">
+              <div class="pd-mock" aria-hidden="true">
+              <img src="assets/img/systrack-logo-white.svg" alt="" width="200" height="50" />
+              <div class="pd-mock__window">
+                <div class="pd-mock__bar"><span></span><span></span><span></span><b>systrack · tableau de bord</b></div>
+                <div class="pd-mock__kpis"><div><b>142</b><span>Équipements</span></div><div><b>18</b><span>Retraits / j</span></div><div><b>6</b><span>Stock faible</span></div></div>
+              </div>
+            </div>
+            </span>
+          </a>
+        </div>
+      </section>
     </main>
 
-    <!-- Footer -->
-    <footer class="footer" id="footer" data-theme="dark">
-      <div class="container">
-        <div class="footer__top">
-          <h2 class="footer__big">Un projet<br />en <em>tête</em> ?</h2>
-          <div class="footer__cta">
-            <a href="index.html#contact" class="btn btn--primary">Me contacter <i class="bi bi-arrow-up-right"></i></a>
-            <span style="color:rgba(243,241,234,0.6);font-family:var(--font-mono);font-size:0.8rem">Réponse sous 24–48 h</span>
+    <!-- ===================== FOOTER ===================== -->
+    <footer class="site-footer" id="footer" data-theme="auto">
+      <div class="wrap">
+        <div class="site-footer__top">
+          <h2 class="site-footer__big">Un projet en <em>tête</em> ?</h2>
+          <div class="site-footer__cta">
+            <a href="index.html#contact" class="btn btn--primary" data-cursor>Me contacter <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
+            <p class="site-footer__note"><span class="nav__status" aria-hidden="true"></span> Réponse sous 24–48 h · <span data-clock>Paris</span></p>
           </div>
         </div>
-        <div class="footer__links">
-          <div class="footer__col">
-            <h5>Navigation</h5>
+
+        <div class="site-footer__links">
+          <div class="site-footer__col">
+            <h3>Navigation</h3>
             <a href="index.html#about">À propos</a>
             <a href="index.html#skills">Compétences</a>
             <a href="index.html#parcours">Parcours</a>
             <a href="index.html#projects">Projets</a>
+            <a href="index.html#contact">Contact</a>
           </div>
-          <div class="footer__col">
-            <h5>Contact</h5>
+          <div class="site-footer__col">
+            <h3>Contact</h3>
             <a href="mailto:dramealyba@gmail.com">dramealyba@gmail.com</a>
             <a href="tel:+33782306535">+33 7 82 30 65 35</a>
+            <a href="assets/cv/cv-aly-ba-drame.pdf" target="_blank" rel="noopener">CV (PDF)<span class="sr-only">, 77 Ko, s’ouvre dans un nouvel onglet</span></a>
             <p>Cormeilles-en-Parisis, France</p>
           </div>
-          <div class="footer__col">
-            <h5>Réseaux</h5>
+          <div class="site-footer__col">
+            <h3>Réseaux</h3>
             <a href="https://www.linkedin.com/in/aly-ba-drame-282735309/" target="_blank" rel="noopener">LinkedIn ↗</a>
           </div>
         </div>
-        <div class="footer__bottom">
-          <span>© <span id="year"></span> Aly-Ba Dramé — Tous droits réservés.</span>
-          <span>Conçu & développé avec soin · Paris</span>
+
+        <div class="site-footer__bottom">
+          <span>© <span id="year">2026</span> Aly-Ba Dramé — Tous droits réservés.</span>
+          <a href="#" class="site-footer__top-link">Retour en haut <i class="bi bi-arrow-up" aria-hidden="true"></i></a>
         </div>
       </div>
     </footer>
 
     <a href="#" class="scroll-top" id="scroll-top" aria-label="Remonter en haut"><i class="bi bi-arrow-up"></i></a>
 
+    <script defer src="assets/vendor/gsap-3.12.5/gsap.min.js"></script>
+    <script defer src="assets/vendor/gsap-3.12.5/ScrollTrigger.min.js"></script>
     <script defer src="assets/vendor/lenis-1.0.42/lenis.min.js"></script>
     <script type="module" src="assets/js/portfolio-details.js"></script>
   </body>

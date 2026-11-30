@@ -48,7 +48,7 @@
     <div class="scroll-progress" aria-hidden="true"></div>
 
     <!-- Navigation : barre en haut de page, pilule de verre au défilement -->
-    <header class="nav light" id="nav">
+    <header class="nav" id="nav">
       <div class="nav__inner">
         <div class="nav__start">
           <button class="nav__menu" id="burger" type="button" aria-controls="menu" aria-expanded="false" aria-label="Ouvrir le menu">
@@ -149,7 +149,7 @@
             </div>
           </div>
           <div class="preview preview--c preview--erp" data-preview-panel="erp">
-            <div class="preview__thumb"><img src="assets/img/portfolio/erp-dashboard.png" alt="" width="1280" height="800" loading="lazy" decoding="async" /></div>
+            <div class="preview__thumb"><img src="assets/img/portfolio/erp-dashboard.png" alt="" width="1918" height="916" loading="lazy" decoding="async" /></div>
             <div class="preview__text">
               <p class="preview__type">ERP web · École</p>
               <p class="preview__title">AutoManage ERP</p>
@@ -157,7 +157,7 @@
             </div>
           </div>
           <div class="preview preview--a preview--borne" data-preview-panel="borne">
-            <div class="preview__thumb"><img src="assets/img/portfolio/borne-1.png" alt="" width="1280" height="800" loading="lazy" decoding="async" /></div>
+            <div class="preview__thumb"><img src="assets/img/portfolio/borne-1.png" alt="" width="1356" height="950" loading="lazy" decoding="async" /></div>
             <div class="preview__text">
               <p class="preview__type">App desktop · École</p>
               <p class="preview__title">Borne de commande</p>
@@ -253,7 +253,7 @@
           <p class="eyebrow"><b>01</b> À propos <span class="eyebrow__rule" aria-hidden="true"></span></p>
           <h2 class="about__headline" data-reveal>
             <span class="about__headline-text">Apprenti ingénieur logiciel</span>
-            <span class="about__portrait" data-mask="card"><span class="mask__inner"><img src="assets/img/profile-img.png" alt="Portrait d'Aly-Ba Dramé" width="400" height="500" /></span></span>
+            <span class="about__portrait" data-mask="card"><span class="mask__inner"><img src="assets/img/profile-img.png" alt="Portrait d'Aly-Ba Dramé" width="1000" height="1000" /></span></span>
             <span class="about__headline-text">&amp; développeur web.</span>
           </h2>
 
@@ -526,7 +526,7 @@
           <div class="proj__grid" id="proj-grid">
             <!-- ===== SysTrack — projet phare (démo interactive) ===== -->
             <article class="proj-card proj-card--featured" data-cat="entreprise">
-              <div class="feat__visual" data-mask="card">
+              <div class="feat__visual vt-systrack" data-mask="card">
                 <div class="mask__inner feat__stage">
                   <div class="feat__logo">
                     <img src="assets/img/systrack-logo-white.svg" alt="Logo SysTrack" width="200" height="50" />
@@ -566,10 +566,10 @@
                 </dl>
                 <p class="proj-card__tags">React 19 · TypeScript · Node / Express · Prisma · PostgreSQL · Logto OIDC · TailwindCSS · Docker</p>
                 <div class="feat__foot">
-                  <a href="portfolio-details-systrack.html#minitrack" class="btn btn--primary" data-cursor-text="Tester">
+                  <a href="portfolio-details-systrack.html#minitrack" class="btn btn--primary" data-cursor-text="Tester" data-transition>
                     <i class="bi bi-play-circle" aria-hidden="true"></i> Tester MiniTrack
                   </a>
-                  <a href="portfolio-details-systrack.html" class="link-arrow" data-cursor>Voir le projet <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
+                  <a href="portfolio-details-systrack.html" class="link-arrow" data-cursor data-transition>Voir le projet <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
                 </div>
                 <p class="feat__hint"><span class="nav__status" aria-hidden="true"></span> Démo jouable directement dans le navigateur</p>
               </div>
@@ -579,7 +579,7 @@
             <article class="proj-card proj-row" data-cat="entreprise" data-mask-hover>
               <span class="proj-row__no">02</span>
               <div class="proj-row__head">
-                <h3 class="proj-row__title"><a href="portfolio-details.html">Askills</a></h3>
+                <h3 class="proj-row__title"><a href="portfolio-details.html" data-transition>Askills</a></h3>
                 <p class="proj-card__cat">Entreprise · Assystem</p>
               </div>
               <p class="proj-row__desc">
@@ -588,15 +588,15 @@
                 données, 3 niveaux d'accès et tableaux de bord temps réel.
               </p>
               <p class="proj-card__tags">React 18 · TypeScript · Node / Express · PostgreSQL · Prisma · JWT · Docker</p>
-              <figure class="proj-row__thumb" data-mask="row"><img src="assets/img/AskillsLogoRed.png" alt="Askills — gestion des compétences" width="512" height="512" loading="lazy" decoding="async" /></figure>
-              <a href="portfolio-details.html" class="link-arrow proj-row__link" data-cursor-text="Voir" aria-label="Voir le projet Askills">Voir le projet <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
+              <figure class="proj-row__thumb vt-askills" data-mask="row"><img src="assets/img/AskillsLogoRed.png" alt="Askills — gestion des compétences" width="1024" height="1024" loading="lazy" decoding="async" /></figure>
+              <a href="portfolio-details.html" class="link-arrow proj-row__link" data-cursor-text="Voir" data-transition aria-label="Voir le projet Askills">Voir le projet <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
             </article>
 
             <!-- AutoManage ERP -->
             <article class="proj-card proj-row" data-cat="ecole" data-mask-hover>
               <span class="proj-row__no">03</span>
               <div class="proj-row__head">
-                <h3 class="proj-row__title"><a href="portfolio-details-erp.html">AutoManage ERP</a></h3>
+                <h3 class="proj-row__title"><a href="portfolio-details-erp.html" data-transition>AutoManage ERP</a></h3>
                 <p class="proj-card__cat">École</p>
               </div>
               <p class="proj-row__desc">
@@ -605,15 +605,15 @@
                 et sécurité des données de bout en bout.
               </p>
               <p class="proj-card__tags">PHP 8 OO · MVC · Pattern DAO · PDO · MySQL · Sessions</p>
-              <figure class="proj-row__thumb" data-mask="row"><img src="assets/img/portfolio/erp-dashboard.png" alt="AutoManage ERP — tableau de bord" width="1280" height="800" loading="lazy" decoding="async" /></figure>
-              <a href="portfolio-details-erp.html" class="link-arrow proj-row__link" data-cursor-text="Voir" aria-label="Voir le projet AutoManage ERP">Voir le projet <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
+              <figure class="proj-row__thumb vt-erp" data-mask="row"><img src="assets/img/portfolio/erp-dashboard.png" alt="AutoManage ERP — tableau de bord" width="1918" height="916" loading="lazy" decoding="async" /></figure>
+              <a href="portfolio-details-erp.html" class="link-arrow proj-row__link" data-cursor-text="Voir" data-transition aria-label="Voir le projet AutoManage ERP">Voir le projet <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
             </article>
 
             <!-- Borne C# -->
             <article class="proj-card proj-row" data-cat="ecole" data-mask-hover>
               <span class="proj-row__no">04</span>
               <div class="proj-row__head">
-                <h3 class="proj-row__title"><a href="portfolio-details-borne.html">Borne de commande C#</a></h3>
+                <h3 class="proj-row__title"><a href="portfolio-details-borne.html" data-transition>Borne de commande C#</a></h3>
                 <p class="proj-card__cat">École</p>
               </div>
               <p class="proj-row__desc">
@@ -622,8 +622,8 @@
                 rôles utilisateurs et persistance locale sécurisée.
               </p>
               <p class="proj-card__tags">C# / .NET · WPF · XAML · MariaDB · BCrypt · async/await</p>
-              <figure class="proj-row__thumb" data-mask="row"><img src="assets/img/portfolio/borne-1.png" alt="Borne de commande C#" width="1280" height="800" loading="lazy" decoding="async" /></figure>
-              <a href="portfolio-details-borne.html" class="link-arrow proj-row__link" data-cursor-text="Voir" aria-label="Voir le projet Borne de commande C#">Voir le projet <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
+              <figure class="proj-row__thumb vt-borne" data-mask="row"><img src="assets/img/portfolio/borne-1.png" alt="Borne de commande C#" width="1356" height="950" loading="lazy" decoding="async" /></figure>
+              <a href="portfolio-details-borne.html" class="link-arrow proj-row__link" data-cursor-text="Voir" data-transition aria-label="Voir le projet Borne de commande C#">Voir le projet <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
             </article>
 
             <!-- Pylote Photomatique -->

@@ -9,6 +9,8 @@ import { lenis } from "./core/lenis.js";
 // Habillage commun : nav, horloge, thème, menu overlay (#burger, #menu) et curseur.
 import { closeMenu } from "./core/nav.js";
 import "./core/cursor.js";
+// Transitions vers les pages projets (View Transitions, ou repli animé).
+import "./core/transition.js";
 
 (function () {
   "use strict";

@@ -68,7 +68,7 @@ html.anim [data-reveal].is-revealed { opacity: 1; transform: none; }
 
 /* États de départ seulement tant que .is-revealed n'est pas posée : une
    fois révélé, l'élément retrouve son rendu naturel. */
-html.anim [data-mask]:not([data-mask="row"], [data-mask="cross"], .is-revealed) {
+:is(html.anim, html.pd-anim) [data-mask]:not([data-mask="row"], [data-mask="cross"], .is-revealed) {
   --left-y: 100%;
   --right-y: 100%;
   clip-path: polygon(0 var(--left-y), 100% var(--right-y), 100% 100%, 0 100%);
@@ -76,20 +76,20 @@ html.anim [data-mask]:not([data-mask="row"], [data-mask="cross"], .is-revealed) 
      overflow, l'image à scale(1.2) élargissait la page sur mobile. */
   overflow: hidden;
 }
-html.anim [data-mask]:not([data-mask="row"], [data-mask="cross"], .is-revealed) > .mask__inner { transform: scale(1.3); }
-html.anim [data-mask="card"]:not(.is-revealed) > .mask__inner { transform: scale(1.2); }
-html.anim [data-mask]:not([data-mask="row"], [data-mask="cross"], .is-revealed) [data-mask-caption] { opacity: 0; }
+:is(html.anim, html.pd-anim) [data-mask]:not([data-mask="row"], [data-mask="cross"], .is-revealed) > .mask__inner { transform: scale(1.3); }
+:is(html.anim, html.pd-anim) [data-mask="card"]:not(.is-revealed) > .mask__inner { transform: scale(1.2); }
+:is(html.anim, html.pd-anim) [data-mask]:not([data-mask="row"], [data-mask="cross"], .is-revealed) [data-mask-caption] { opacity: 0; }
 
 @media (hover: hover) and (pointer: fine) {
   /* Survol de ligne : 0,6 s à l'entrée, 0,3 s à la sortie. */
-  html.anim [data-mask="row"] {
+  :is(html.anim, html.pd-anim) [data-mask="row"] {
     --left-y: 100%;
     --right-y: 100%;
     clip-path: polygon(0 var(--left-y), 100% var(--right-y), 100% 100%, 0 100%);
     transition: --left-y var(--dur-row) var(--ease-in-out), --right-y var(--dur-row) var(--ease-in-out);
   }
-  html.anim [data-mask-hover]:hover [data-mask="row"],
-  html.anim [data-mask-hover]:focus-within [data-mask="row"] {
+  :is(html.anim, html.pd-anim) [data-mask-hover]:hover [data-mask="row"],
+  :is(html.anim, html.pd-anim) [data-mask-hover]:focus-within [data-mask="row"] {
     --left-y: 0%;
     --right-y: 0%;
     transition-duration: var(--dur-hover);
@@ -97,7 +97,7 @@ html.anim [data-mask]:not([data-mask="row"], [data-mask="cross"], .is-revealed) 
 
   /* Révélation par la croix : polygone en forme de « + » qui s'élargit
      jusqu'au plein cadre (CSS pur, sans clipPath SVG à dupliquer). */
-  html.anim [data-mask="cross"] {
+  :is(html.anim, html.pd-anim) [data-mask="cross"] {
     --cross: 0%;
     clip-path: polygon(
       calc(50% - var(--cross)) 0, calc(50% + var(--cross)) 0,
@@ -109,8 +109,8 @@ html.anim [data-mask]:not([data-mask="row"], [data-mask="cross"], .is-revealed) 
     );
     transition: --cross var(--dur-row) var(--ease-in-out);
   }
-  html.anim [data-mask-hover]:hover [data-mask="cross"],
-  html.anim [data-mask-hover]:focus-within [data-mask="cross"] {
+  :is(html.anim, html.pd-anim) [data-mask-hover]:hover [data-mask="cross"],
+  :is(html.anim, html.pd-anim) [data-mask-hover]:focus-within [data-mask="cross"] {
     --cross: 50%;
     transition-duration: var(--dur-hover);
   }
@@ -141,7 +141,43 @@ html.anim [data-mask]:not([data-mask="row"], [data-mask="cross"], .is-revealed) 
   white-space: nowrap;
   border: 0;
 }
-html.anim [data-split] .split-line__inner { transform: translateY(100%); }
+:is(html.anim, html.pd-anim) [data-split] .split-line__inner { transform: translateY(100%); }
+
+
+/* ------------------------------------------------------------------ */
+/*  Transitions entre pages : View Transitions cross-document (CSS pur, */
+/*  compatible CSP). Le visuel d'un projet sur l'accueil (ou dans    */
+/*  « Projet suivant ») et le visuel héros de sa page partagent un nom : */
+/*  le navigateur anime l'un vers l'autre. Repli (navigateurs sans    */
+/*  support) : calque .pt-layer piloté par core/transition.js.          */
+/* ------------------------------------------------------------------ */
+@view-transition { navigation: auto; }
+@media (prefers-reduced-motion: reduce) {
+  @view-transition { navigation: none; }
+}
+.vt-systrack { view-transition-name: proj-systrack; }
+.vt-askills { view-transition-name: proj-askills; }
+.vt-erp { view-transition-name: proj-erp; }
+.vt-borne { view-transition-name: proj-borne; }
+::view-transition-group(proj-systrack),
+::view-transition-group(proj-askills),
+::view-transition-group(proj-erp),
+::view-transition-group(proj-borne) {
+  animation-duration: 1.2s;
+  animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
+}
+::view-transition-old(root),
+::view-transition-new(root) { animation-duration: 0.45s; }
+
+.pt-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  overflow: hidden;
+  pointer-events: none;
+}
+.pt-layer > * { width: 100%; height: 100%; margin: 0; border-radius: 0; }
+.pt-layer img { width: 100%; height: 100%; object-fit: cover; object-position: top center; }
 
 /* ------------------------------------------------------------------ */
 /*  Réduction des animations : état final identique, sans mouvement    */
@@ -150,7 +186,7 @@ html.anim [data-split] .split-line__inner { transform: translateY(100%); }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   html.anim [data-reveal],
-  html.anim [data-mask] > .mask__inner,
-  html.anim [data-split] .split-line__inner { opacity: 1 !important; transform: none !important; }
-  html.anim [data-mask] { clip-path: none !important; }
+  :is(html.anim, html.pd-anim) [data-mask] > .mask__inner,
+  :is(html.anim, html.pd-anim) [data-split] .split-line__inner { opacity: 1 !important; transform: none !important; }
+  :is(html.anim, html.pd-anim) [data-mask] { clip-path: none !important; }
 }

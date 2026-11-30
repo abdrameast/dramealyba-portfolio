@@ -1,19 +1,38 @@
 /* =====================================================================
-   Aly-Ba Dramé — Project detail pages (module ES, sans GSAP)
-   Reveals · windowed gallery · nav state · scroll progress · scroll-top
-   Défilement fluide : instance Lenis partagée (core/lenis.js).
+   Aly-Ba Dramé — Pages projets (module ES)
+   Révélations · MaskReveal du visuel héros et des médias · titres en
+   lignes · galerie fenêtrée · progression · retour en haut ·
+   transitions entre pages.
+   Défilement fluide : instance Lenis partagée (core/lenis.js). GSAP et
+   ScrollTrigger (scripts classiques en defer) sont facultatifs : sans
+   eux, tout reste visible.
    ===================================================================== */
-import { reduced } from "./core/motion.js";
+import { reduced, hasGSAP, hasScrollTrigger, maskReveal, initSplits } from "./core/motion.js";
 import { lenis } from "./core/lenis.js";
 // Habillage commun : nav, horloge, thème, menu overlay (#burger, #menu) et curseur.
 import "./core/nav.js";
 import "./core/cursor.js";
+import { arrival, landFallback, crossDocument } from "./core/transition.js";
 
 (function () {
   "use strict";
 
   const $ = (s, c = document) => c.querySelector(s);
   const $$ = (s, c = document) => Array.from(c.querySelectorAll(s));
+  const root = document.documentElement;
+  const animate = "IntersectionObserver" in window && !reduced;
+
+  /* Arrivée par une transition : le visuel héros (point d'arrivée) est
+     affiché d'emblée, avant que les états cachés ne s'appliquent. --- */
+  const came = arrival();
+  const cover = $(".pd-cover");
+  // Toute navigation interne avec View Transition anime déjà le visuel partagé
+  // (les noms .vt-* correspondent quel que soit le lien cliqué) : pas de masque.
+  let internal = false;
+  try { internal = !!document.referrer && new URL(document.referrer).origin === location.origin; } catch { /* référent illisible */ }
+  if (cover && (came || (crossDocument && internal) || !animate || !hasGSAP())) cover.classList.add("is-revealed");
+  if (animate) root.classList.add("pd-anim");
+  if (came && came.mode === "fallback") landFallback(cover);
 
   /* Year ----------------------------------------------------------- */
   const y = $("#year");
@@ -34,18 +53,17 @@ import "./core/cursor.js";
   window.addEventListener("scroll", onScroll, { passive: true });
   onScroll();
 
-  if (toTop) {
-    toTop.addEventListener("click", (e) => {
+  $$('#scroll-top, .site-footer__top-link').forEach((link) => {
+    link.addEventListener("click", (e) => {
       e.preventDefault();
       if (lenis) lenis.scrollTo(0);
       else window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
     });
-  }
+  });
 
   /* Scroll reveals ------------------------------------------------- */
   const revealEls = $$("[data-reveal]");
-  if (revealEls.length && "IntersectionObserver" in window && !reduced) {
-    document.documentElement.classList.add("pd-anim");
+  if (revealEls.length && animate) {
     const pending = new Set(revealEls);
     const reveal = (el) => {
       el.classList.add("in");
@@ -65,9 +83,30 @@ import "./core/cursor.js";
     revealEls.forEach((el) => io.observe(el));
   }
 
-  /* Windowed gallery ----------------------------------------------- */
-  const gallery = $("[data-gallery]");
-  if (gallery) {
+  /* MaskReveal (visuel héros, médias) : une fois, à l'entrée dans l'écran */
+  const masks = $$("[data-mask]").filter((el) => !["row", "cross"].includes(el.dataset.mask) && !el.classList.contains("is-revealed"));
+  if (animate && hasGSAP()) {
+    // On observe le parent : l'IntersectionObserver tient compte du clip-path de
+    // la cible, et un élément masqué à 100 % ne serait jamais signalé.
+    const targets = new Map(masks.map((el) => [el.parentElement || el, el]));
+    const mio = new IntersectionObserver((entries) => entries.forEach((en) => {
+      if (!en.isIntersecting) return;
+      mio.unobserve(en.target);
+      maskReveal(targets.get(en.target));
+    }), { threshold: 0.1 });
+    targets.forEach((el, watched) => mio.observe(watched));
+  } else {
+    masks.forEach((el) => el.classList.add("is-revealed"));
+  }
+
+  /* Titres montant ligne par ligne (ScrollTrigger requis) ---------- */
+  if (animate && hasScrollTrigger()) {
+    window.gsap.registerPlugin(window.ScrollTrigger);
+    initSplits($$("[data-split]"));
+  }
+
+  /* Windowed gallery (une ou plusieurs par page) ------------------- */
+  $$("[data-gallery]").forEach((gallery) => {
     const slides = $$(".pd-window__body img", gallery);
     const thumbs = $$(".pd-thumb", gallery);
     const title = $(".pd-window__title", gallery);
@@ -77,10 +116,20 @@ import "./core/cursor.js";
     function show(i) {
       idx = (i + slides.length) % slides.length;
       slides.forEach((s, n) => s.classList.toggle("active", n === idx));
-      thumbs.forEach((t, n) => t.classList.toggle("active", n === idx));
+      thumbs.forEach((t, n) => {
+        t.classList.toggle("active", n === idx);
+        t.setAttribute("aria-pressed", String(n === idx));
+      });
       const active = thumbs[idx];
       if (title && active) title.textContent = active.dataset.title || title.textContent;
     }
+
+    function restart() {
+      if (reduced || slides.length < 2) return;
+      clearInterval(timer);
+      timer = setInterval(() => show(idx + 1), 6000);
+    }
+    const pause = () => clearInterval(timer);
 
     thumbs.forEach((t, i) =>
       t.addEventListener("click", () => {
@@ -89,15 +138,13 @@ import "./core/cursor.js";
       })
     );
 
-    function restart() {
-      if (reduced || slides.length < 2) return;
-      clearInterval(timer);
-      timer = setInterval(() => show(idx + 1), 6000);
-    }
-
     show(0);
     restart();
-    gallery.addEventListener("mouseenter", () => clearInterval(timer));
+    // Pause au survol, au focus clavier et au toucher (A15).
+    gallery.addEventListener("mouseenter", pause);
     gallery.addEventListener("mouseleave", restart);
-  }
+    gallery.addEventListener("focusin", pause);
+    gallery.addEventListener("focusout", (e) => { if (!gallery.contains(e.relatedTarget)) restart(); });
+    gallery.addEventListener("pointerdown", (e) => { if (e.pointerType !== "mouse") pause(); }, { passive: true });
+  });
 })();

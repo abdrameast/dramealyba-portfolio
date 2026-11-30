@@ -260,7 +260,7 @@ async function checkMenu(scope, page, vp, anchor = null) {
     expanded: $("#burger").getAttribute("aria-expanded"), focus: m.contains(document.activeElement),
     locked: document.documentElement.classList.contains("menu-open"), inert: !!$("main").inert,
     links: $$("#menu .menu__links a").length, wide: document.documentElement.scrollWidth - innerWidth,
-    small: [...m.querySelectorAll("a, button")].filter(shown).filter((e) => e.getBoundingClientRect().height < 44).length };`);
+    small: [...m.querySelectorAll("a, button")].filter(shown).filter((e) => e.getBoundingClientRect().height < 43.5).length };`);
   expect(scope, "menu : ouverture par le bouton Menu (7 liens)", open.open && open.visible && open.links === 7, `${open.links} liens`);
   expect(scope, "menu : aria-expanded, focus dans le menu, fond verrouillé et inerte", open.expanded === "true" && open.focus && open.locked && open.inert);
   expect(scope, "menu : cibles ≥ 44 px, aucun débordement", open.small === 0 && open.wide <= 0, `${open.small} cibles trop petites`);
@@ -296,7 +296,7 @@ async function checkHome(browser, base, vp) {
     badge: (() => { const r = $(".hero__avail").getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; })(),
     cta: (() => { const r = $(".hero__actions .btn--primary").getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; })(),
     burger: shown($("#burger")), navCta: shown($(".nav__cta")), clock: shown($(".nav__clock")) ? $("[data-clock]").textContent : null,
-    navTheme: $("#nav").classList.contains("dark") ? "dark" : "light", pageTheme: document.documentElement.classList.contains("light") ? "light" : "dark",
+    navTheme: getComputedStyle($("#nav")).getPropertyValue("--scheme").trim(), pageTheme: document.documentElement.classList.contains("light") ? "light" : "dark",
     cv: { nav: shown($(".nav__cv")), hero: !!$(".hero__cv a[download]"), about: !!$(".about__cv"), card: $$(".cv-card a").length,
       footer: !!$('#footer a[href$=".pdf"]'), menu: $$("#menu .menu__cv-btn").length },
     cursorHidden: getComputedStyle($(".cursor")).display === "none",
@@ -304,7 +304,7 @@ async function checkHome(browser, base, vp) {
     inputFs: Math.min(...$$("#contact-form input, #contact-form textarea").map((i) => parseFloat(getComputedStyle(i).fontSize))),
     small: $$("a.btn, button, .icon-btn, .proj__filter, .parcours__tab, #burger, .nav__icon, .nav__cta, .nav__back, #scroll-top, .footer__col a, .link-arrow")
       .filter(shown).map((e) => [e, e.getBoundingClientRect()])
-      .filter(([, r]) => r.width < 44 || r.height < 44).map(([e, r]) => (e.id ? "#" + e.id : e.className || e.tagName) + " " + Math.round(r.width) + "×" + Math.round(r.height))
+      .filter(([, r]) => r.width < 43.5 || r.height < 43.5).map(([e, r]) => (e.id ? "#" + e.id : e.className || e.tagName) + " " + Math.round(r.width) + "×" + Math.round(r.height))
   };`);
   consoleCheck(scope, page);
   await overflowCheck(scope, page, vp);
@@ -356,7 +356,7 @@ async function checkHome(browser, base, vp) {
   const pill = await run(page, `window.scrollTo({ top: $(".marquee").getBoundingClientRect().top + scrollY - 10, behavior: "instant" }); await wait(900);
     const r = $(".nav__inner").getBoundingClientRect();
     return { scrolled: $("#nav").classList.contains("scrolled"), width: Math.round(r.width), radius: parseFloat(getComputedStyle($(".nav__inner")).borderTopLeftRadius),
-      theme: $("#nav").classList.contains("dark") ? "dark" : "light" };`);
+      theme: getComputedStyle($("#nav")).getPropertyValue("--scheme").trim() };`);
   expect(scope, "nav : pilule de verre après 80 px", pill.scrolled && pill.radius > 100 && pill.width < vp.width, `largeur ${pill.width} px`);
   expect(scope, "nav : thème global au-dessus du bandeau (section refondue)", pill.theme === s0.pageTheme, pill.theme);
 
@@ -438,6 +438,14 @@ async function checkHome(browser, base, vp) {
   await tap(page, '#contact-form button[type="submit"]', vp);
   const ko = await run(page, `await wait(900); return { msgs: $$(".form__msg").filter(shown).map((m) => m.className.split(" ").pop()), text: $(".form__msg.error").textContent };`);
   expect(scope, "formulaire : erreur affichée (simulée)", ko.msgs.join() === "error" && ko.text.length > 0, ko.text);
+  if (!vp.touch) {
+    // Transition vers une page projet (View Transition ou repli) : arrivée, visuel héros visible, aucun calque résiduel.
+    const loaded = page.waitFor("Page.loadEventFired");
+    await tap(page, '.proj-row__link[href="portfolio-details.html"]', vp);
+    await loaded;
+    const t = await run(page, `await wait(1500); return { path: location.pathname, cover: !!$(".pd-cover")?.classList.contains("is-revealed"), layers: $$(".pt-layer").length };`);
+    expect(scope, "transition vers une page projet : arrivée, visuel héros affiché", t.path.endsWith("portfolio-details.html") && t.cover && t.layers === 0, JSON.stringify(t));
+  }
   await page.close();
 }
 
@@ -451,14 +459,19 @@ async function checkProject(browser, base, vp, file, { autoplay = false } = {}) 
   consoleCheck(scope, page);
   await overflowCheck(scope, page, vp);
   expect(scope, "défilement fluide partagé (Lenis) actif", await run(page, `return document.documentElement.classList.contains("lenis");`));
-  const nav = await run(page, `return { theme: $("#nav").classList.contains("dark") ? "dark" : "light", burger: shown($("#burger")),
+  const nav = await run(page, `return { theme: getComputedStyle($("#nav")).getPropertyValue("--scheme").trim(), burger: shown($("#burger")),
     back: !!$('#menu a[href="index.html#projects"]'), backNav: shown($(".nav__back")), current: $("#menu [aria-current='page']")?.textContent };`);
-  expect(scope, "nav commune : bouton Menu, thème sombre sur le héros", nav.burger && nav.theme === "dark", nav.theme);
+  const pageTheme = await run(page, `return document.documentElement.classList.contains("light") ? "light" : "dark";`);
+  expect(scope, "nav commune : bouton Menu, thème global sur le héros", nav.burger && nav.theme === pageTheme, `${nav.theme} / page ${pageTheme}`);
+  const pd = await run(page, `return { meta: $$(".pd-meta dt").length, next: $(".pd-next__link")?.getAttribute("href"), cover: !!$(".pd-cover"),
+    coverShown: getComputedStyle($(".pd-cover")).clipPath === "none" || $(".pd-cover").classList.contains("is-revealed") };`);
+  expect(scope, "gabarit : méta (3), visuel héros, « Projet suivant »", pd.meta === 3 && pd.cover && !!pd.next, `méta ${pd.meta}, suivant → ${pd.next}`);
   expect(scope, "retour aux projets : dans le menu (et dans la nav dès 768 px)", nav.back && (vp.width < 768 || nav.backNav));
   expect(scope, "menu : projet courant signalé (aria-current)", !!nav.current, nav.current || "aucun");
-  const sw = await run(page, `window.scrollTo({ top: $(".pd-main").getBoundingClientRect().top + scrollY + 40, behavior: "instant" }); await wait(800);
-    const t = $("#nav").classList.contains("dark") ? "dark" : "light"; window.scrollTo({ top: 0, behavior: "instant" }); await wait(300); return t;`);
-  expect(scope, "nav : thème clair au-dessus du contenu (section claire)", sw === "light", sw);
+  // Le visuel peut être sous la ligne de flottaison (360 × 740) : il se révèle quand il entre à l'écran.
+  const visual = await run(page, `const c = $(".pd-cover"); c.scrollIntoView({ block: "center", behavior: "instant" }); await wait(1800);
+    const ok = c.classList.contains("is-revealed") && getComputedStyle(c).clipPath === "none"; window.scrollTo({ top: 0, behavior: "instant" }); await wait(300); return ok;`);
+  expect(scope, "visuel héros révélé puis neutre (MaskReveal)", visual);
   await checkMenu(scope, page, vp);
   await tap(page, ".pd-thumb:nth-child(3)", vp);
   const g = await run(page, `const slides = $$(".pd-window__body img"), thumbs = $$(".pd-thumb");

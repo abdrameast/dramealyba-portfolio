@@ -19,7 +19,6 @@
     <link rel="stylesheet" href="assets/vendor/bootstrap-icons/bootstrap-icons.min.css" />
     <link rel="stylesheet" href="assets/css/tokens.css" />
     <link rel="stylesheet" href="assets/css/portfolio.css" />
-    <link rel="stylesheet" href="assets/css/portfolio-legacy.css" />
     <link rel="stylesheet" href="assets/css/portfolio-details.css" />
     <link rel="stylesheet" href="assets/css/motion.css" />
     <noscript><link rel="stylesheet" href="assets/css/nojs.css" /></noscript>
@@ -33,7 +32,7 @@
     <div class="scroll-progress" aria-hidden="true"></div>
 
     <!-- Navigation : barre en haut de page, pilule de verre au défilement -->
-    <header class="nav dark" id="nav">
+    <header class="nav" id="nav">
       <div class="nav__inner">
         <div class="nav__start">
           <button class="nav__menu" id="burger" type="button" aria-controls="menu" aria-expanded="false" aria-label="Ouvrir le menu">
@@ -102,7 +101,6 @@
           <div class="menu__foot">
             <a href="mailto:dramealyba@gmail.com">dramealyba@gmail.com</a>
             <a href="tel:+33782306535">+33 7 82 30 65 35</a>
-            <a href="assets/cv/cv-aly-ba-drame.pdf" target="_blank" rel="noopener">CV (PDF)<span class="sr-only">, 77 Ko, s’ouvre dans un nouvel onglet</span></a>
             <span>Paris, France</span>
           </div>
         </div>
@@ -111,62 +109,46 @@
 
     <main>
       <!-- Hero -->
-      <section class="pd-hero" data-theme="dark">
-        <span class="pd-hero__num">02</span>
-        <div class="container">
+      <section class="pd-hero" data-theme="auto">
+        <div class="wrap">
           <nav class="pd-breadcrumb" aria-label="Fil d'Ariane">
             <a href="index.html">Accueil</a><span class="sep">/</span>
             <a href="index.html#projects">Projets</a><span class="sep">/</span>
             <span class="current">AutoManage ERP</span>
           </nav>
-          <div class="pd-hero__tags">
-            <span class="pd-hero__tag"><i class="bi bi-gear"></i> PHP MVC</span>
-            <span class="pd-hero__tag"><i class="bi bi-database"></i> MySQL</span>
-            <span class="pd-hero__tag"><i class="bi bi-truck"></i> Location de véhicules</span>
-          </div>
-          <h1 class="pd-hero__title">AutoManage <em>ERP</em></h1>
+          <h1 class="pd-hero__title" data-split>AutoManage ERP</h1>
           <p class="pd-hero__lead">
             Un ERP sur mesure développé en PHP orienté objet (architecture MVC pure)
             pour centraliser la gestion commerciale et le suivi client d'une agence
             de location de véhicules.
           </p>
+          <dl class="pd-meta">
+            <div><dt>Type</dt><dd>ERP web</dd></div>
+            <div><dt>Contexte</dt><dd>École · BTS SIO</dd></div>
+            <div><dt>Stack</dt><dd>PHP 8 orienté objet · MVC · DAO · PDO · MySQL</dd></div>
+          </dl>
           <div class="pd-hero__actions">
-            <span class="pd-status"><span class="dot"></span> En développement</span>
-            <a href="index.html#projects" class="btn btn--ghost"><i class="bi bi-arrow-left"></i> Retour aux projets</a>
+            <span class="pd-status"><span class="nav__status" aria-hidden="true"></span> En développement</span>
           </div>
+        </div>
+        <div class="wrap">
+          <figure class="pd-cover vt-erp" data-mask="angled">
+            <div class="mask__inner">
+              <img src="assets/img/portfolio/erp-dashboard.png" alt="Tableau de bord d'AutoManage ERP" width="1918" height="916" fetchpriority="high" />
+            </div>
+          </figure>
         </div>
       </section>
 
-      <div class="pd-main" data-theme="light">
+      <div class="pd-main" data-theme="auto">
         <div class="container">
-          <!-- Gallery -->
-          <div class="pd-gallery-wrap" data-gallery data-reveal>
-            <div class="pd-window">
-              <div class="pd-window__bar">
-                <div class="pd-window__dots"><span></span><span></span><span></span></div>
-                <span class="pd-window__title">automanage · dashboard</span>
-              </div>
-              <div class="pd-window__body">
-                <img class="active" src="assets/img/portfolio/erp-dashboard.png" alt="Tableau de bord AutoManage ERP" />
-                <img src="assets/img/portfolio/erp-prospects.png" alt="Module CRM prospects" />
-                <img src="assets/img/portfolio/erp-search.png" alt="Recherche et pagination" />
-                <img src="assets/img/portfolio/erp-form.png" alt="Formulaire de saisie client" />
-              </div>
-            </div>
-            <div class="pd-thumbs">
-              <button class="pd-thumb active" data-title="automanage · dashboard"><img src="assets/img/portfolio/erp-dashboard.png" alt="" /></button>
-              <button class="pd-thumb" data-title="automanage · prospects"><img src="assets/img/portfolio/erp-prospects.png" alt="" /></button>
-              <button class="pd-thumb" data-title="automanage · recherche"><img src="assets/img/portfolio/erp-search.png" alt="" /></button>
-              <button class="pd-thumb" data-title="automanage · formulaire"><img src="assets/img/portfolio/erp-form.png" alt="" /></button>
-            </div>
-          </div>
-
           <div class="pd-layout">
             <!-- Main column -->
             <div class="pd-content">
               <!-- Overview -->
               <section class="pd-section" data-reveal>
                 <div class="pd-overview">
+                  <span class="pd-eyebrow">Introduction</span>
                   <h2>C'est quoi un ERP ?</h2>
                   <p class="pd-lead">
                     Un ERP (Enterprise Resource Planning) est un système d'information
@@ -186,6 +168,29 @@
                 </div>
               </section>
 
+              <!-- Gallery -->
+              <div class="pd-gallery-wrap" data-gallery data-reveal>
+                <div class="pd-window">
+                  <div class="pd-window__bar">
+                    <div class="pd-window__dots"><span></span><span></span><span></span></div>
+                    <span class="pd-window__title">automanage · dashboard</span>
+                  </div>
+                  <div class="pd-window__body">
+                    <img class="active" src="assets/img/portfolio/erp-dashboard.png" alt="Tableau de bord AutoManage ERP" />
+                    <img src="assets/img/portfolio/erp-prospects.png" alt="Module CRM prospects" />
+                    <img src="assets/img/portfolio/erp-search.png" alt="Recherche et pagination" />
+                    <img src="assets/img/portfolio/erp-form.png" alt="Formulaire de saisie client" />
+                  </div>
+                </div>
+                <div class="pd-thumbs">
+                  <button class="pd-thumb active" data-title="automanage · dashboard"><img src="assets/img/portfolio/erp-dashboard.png" alt="" /></button>
+                  <button class="pd-thumb" data-title="automanage · prospects"><img src="assets/img/portfolio/erp-prospects.png" alt="" /></button>
+                  <button class="pd-thumb" data-title="automanage · recherche"><img src="assets/img/portfolio/erp-search.png" alt="" /></button>
+                  <button class="pd-thumb" data-title="automanage · formulaire"><img src="assets/img/portfolio/erp-form.png" alt="" /></button>
+                </div>
+              </div>
+
+
               <!-- Metrics -->
               <section class="pd-section" data-reveal>
                 <div class="pd-metrics">
@@ -198,8 +203,7 @@
 
               <!-- Architecture -->
               <section class="pd-section" data-reveal>
-                <span class="pd-eyebrow">Architecture</span>
-                <h3 class="pd-section__title">Architecture MVC illustrée</h3>
+                <header class="pd-section__head"><span class="pd-eyebrow">Architecture</span><h3 class="pd-section__title">Architecture MVC illustrée</h3></header>
                 <div class="pd-arch">
                   <p class="pd-arch__title">Flux de données — Requête HTTP → Réponse HTML</p>
                   <div class="pd-flow">
@@ -231,8 +235,7 @@
 
               <!-- Stack -->
               <section class="pd-section" data-reveal>
-                <span class="pd-eyebrow">Technologies</span>
-                <h3 class="pd-section__title">Stack technique</h3>
+                <header class="pd-section__head"><span class="pd-eyebrow">Technologies</span><h3 class="pd-section__title">Stack technique</h3></header>
                 <div class="pd-stack">
                   <div>
                     <h5>Backend — Couche logique</h5>
@@ -251,8 +254,7 @@
 
               <!-- Features -->
               <section class="pd-section" data-reveal>
-                <span class="pd-eyebrow">Fonctionnalités</span>
-                <h3 class="pd-section__title">Fonctionnalités principales</h3>
+                <header class="pd-section__head"><span class="pd-eyebrow">Fonctionnalités</span><h3 class="pd-section__title">Fonctionnalités principales</h3></header>
                 <div class="pd-features">
                   <div class="pd-feature">
                     <div class="pd-feature__icon"><i class="bi bi-people"></i></div>
@@ -289,8 +291,7 @@
 
               <!-- Code snippet -->
               <section class="pd-section" data-reveal>
-                <span class="pd-eyebrow">Extrait de code</span>
-                <h3 class="pd-section__title">Pattern DAO — accès aux données</h3>
+                <header class="pd-section__head"><span class="pd-eyebrow">Extrait de code</span><h3 class="pd-section__title">Pattern DAO — accès aux données</h3></header>
                 <p style="color:var(--muted);margin-bottom:1.2rem;max-width:60ch">
                   Séparation stricte entre accès aux données et logique métier,
                   garantissant maintenabilité et évolutivité.
@@ -328,8 +329,7 @@
 
               <!-- Challenges -->
               <section class="pd-section" data-reveal>
-                <span class="pd-eyebrow">Ingénierie</span>
-                <h3 class="pd-section__title">Défis techniques relevés</h3>
+                <header class="pd-section__head"><span class="pd-eyebrow">Ingénierie</span><h3 class="pd-section__title">Défis techniques relevés</h3></header>
                 <div class="pd-challenges">
                   <div class="pd-challenge">
                     <div class="pd-challenge__n">01</div>
@@ -364,8 +364,7 @@
 
               <!-- Tech badges -->
               <section class="pd-section" data-reveal>
-                <span class="pd-eyebrow">Stack technologique</span>
-                <h3 class="pd-section__title">Outils & technologies</h3>
+                <header class="pd-section__head"><span class="pd-eyebrow">Stack technologique</span><h3 class="pd-section__title">Outils & technologies</h3></header>
                 <div class="pd-techs">
                   <span class="pd-tech">PHP 8 OO</span><span class="pd-tech">MySQL</span>
                   <span class="pd-tech">PDO</span><span class="pd-tech">Architecture MVC</span>
@@ -406,46 +405,65 @@
           </div>
         </div>
       </div>
+      <!-- ===================== PROJET SUIVANT ===================== -->
+      <section class="pd-next" data-theme="auto" aria-label="Projet suivant">
+        <div class="wrap">
+          <a class="pd-next__link" href="portfolio-details-borne.html" data-transition data-cursor-text="Ouvrir">
+            <span class="pd-next__k">Projet suivant</span>
+            <span class="pd-next__title">Borne de commande</span>
+            <span class="pd-next__type">Application desktop · École · projet personnel</span>
+            <span class="pd-next__visual vt-borne" aria-hidden="true">
+              <img src="assets/img/portfolio/borne-1.png" alt="" width="1356" height="950" loading="lazy" decoding="async" />
+            </span>
+          </a>
+        </div>
+      </section>
     </main>
 
-    <!-- Footer -->
-    <footer class="footer" id="footer" data-theme="dark">
-      <div class="container">
-        <div class="footer__top">
-          <h2 class="footer__big">Un projet<br />en <em>tête</em> ?</h2>
-          <div class="footer__cta">
-            <a href="index.html#contact" class="btn btn--primary">Me contacter <i class="bi bi-arrow-up-right"></i></a>
-            <span style="color:rgba(243,241,234,0.6);font-family:var(--font-mono);font-size:0.8rem">Réponse sous 24–48 h</span>
+    <!-- ===================== FOOTER ===================== -->
+    <footer class="site-footer" id="footer" data-theme="auto">
+      <div class="wrap">
+        <div class="site-footer__top">
+          <h2 class="site-footer__big">Un projet en <em>tête</em> ?</h2>
+          <div class="site-footer__cta">
+            <a href="index.html#contact" class="btn btn--primary" data-cursor>Me contacter <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
+            <p class="site-footer__note"><span class="nav__status" aria-hidden="true"></span> Réponse sous 24–48 h · <span data-clock>Paris</span></p>
           </div>
         </div>
-        <div class="footer__links">
-          <div class="footer__col">
-            <h5>Navigation</h5>
+
+        <div class="site-footer__links">
+          <div class="site-footer__col">
+            <h3>Navigation</h3>
             <a href="index.html#about">À propos</a>
             <a href="index.html#skills">Compétences</a>
             <a href="index.html#parcours">Parcours</a>
             <a href="index.html#projects">Projets</a>
+            <a href="index.html#contact">Contact</a>
           </div>
-          <div class="footer__col">
-            <h5>Contact</h5>
+          <div class="site-footer__col">
+            <h3>Contact</h3>
             <a href="mailto:dramealyba@gmail.com">dramealyba@gmail.com</a>
             <a href="tel:+33782306535">+33 7 82 30 65 35</a>
+            <a href="assets/cv/cv-aly-ba-drame.pdf" target="_blank" rel="noopener">CV (PDF)<span class="sr-only">, 77 Ko, s’ouvre dans un nouvel onglet</span></a>
             <p>Cormeilles-en-Parisis, France</p>
           </div>
-          <div class="footer__col">
-            <h5>Réseaux</h5>
+          <div class="site-footer__col">
+            <h3>Réseaux</h3>
             <a href="https://www.linkedin.com/in/aly-ba-drame-282735309/" target="_blank" rel="noopener">LinkedIn ↗</a>
           </div>
         </div>
-        <div class="footer__bottom">
-          <span>© <span id="year"></span> Aly-Ba Dramé — Tous droits réservés.</span>
-          <span>Conçu & développé avec soin · Paris</span>
+
+        <div class="site-footer__bottom">
+          <span>© <span id="year">2026</span> Aly-Ba Dramé — Tous droits réservés.</span>
+          <a href="#" class="site-footer__top-link">Retour en haut <i class="bi bi-arrow-up" aria-hidden="true"></i></a>
         </div>
       </div>
     </footer>
 
     <a href="#" class="scroll-top" id="scroll-top" aria-label="Remonter en haut"><i class="bi bi-arrow-up"></i></a>
 
+    <script defer src="assets/vendor/gsap-3.12.5/gsap.min.js"></script>
+    <script defer src="assets/vendor/gsap-3.12.5/ScrollTrigger.min.js"></script>
     <script defer src="assets/vendor/lenis-1.0.42/lenis.min.js"></script>
     <script type="module" src="assets/js/portfolio-details.js"></script>
   </body>

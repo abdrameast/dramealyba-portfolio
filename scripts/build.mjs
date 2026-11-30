@@ -20,7 +20,7 @@ const publicPaths = [
   "index.html", "portfolio-details.html", "portfolio-details-erp.html",
   "portfolio-details-borne.html", "portfolio-details-systrack.html",
   "assets/css/tokens.css", "assets/css/motion.css", "assets/css/nojs.css",
-  "assets/css/portfolio.css", "assets/css/portfolio-legacy.css", "assets/css/portfolio-details.css", "assets/css/minitrack.css",
+  "assets/css/portfolio.css", "assets/css/portfolio-details.css", "assets/css/minitrack.css",
   "assets/js/core",
   "assets/js/portfolio.js", "assets/js/hero3d.js", "assets/js/portfolio-details.js",
   "assets/js/minitrack.js", "assets/js/csv.js",

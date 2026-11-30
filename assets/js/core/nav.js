@@ -26,7 +26,6 @@ let menuOpen = false;
 let sectionTheme = nav?.classList.contains("dark") ? "dark" : "light";
 const inverse = (theme) => (theme === "dark" ? "light" : "dark");
 const readTheme = (section) => (["light", "dark"].includes(section.dataset.theme) ? section.dataset.theme : "auto");
-const resolve = (theme) => (theme === "auto" ? getTheme() : theme);
 
 function applyTheme(element, theme) {
   element.classList.toggle("dark", theme === "dark");
@@ -35,7 +34,12 @@ function applyTheme(element, theme) {
 
 /** Thème de la nav : celui du menu quand il est ouvert, sinon celui de la section survolée. */
 function syncNavTheme() {
-  if (nav) applyTheme(nav, menuOpen ? inverse(getTheme()) : resolve(sectionTheme));
+  if (!nav) return;
+  if (menuOpen) applyTheme(nav, inverse(getTheme()));
+  // Section qui suit le thème global : aucune classe, la nav hérite des jetons de
+  // <html> (y compris prefers-color-scheme) — pas de flash au chargement.
+  else if (sectionTheme === "auto") nav.classList.remove("dark", "light");
+  else applyTheme(nav, sectionTheme);
 }
 
 /* ------------------------------------------------------------------ */

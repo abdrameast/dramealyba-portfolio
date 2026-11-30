@@ -333,6 +333,31 @@ test("chaque page partage l'habillage commun : nav, menu accessible, horloge, th
   }
 });
 
+test("les pages projets suivent le gabarit commun et bouclent par « Projet suivant »", async () => {
+  const ORDER = [PAGES.askills, PAGES.erp, PAGES.borne, PAGES.systrack];
+  for (const [i, name] of ORDER.entries()) {
+    const list = tags(await page(name));
+    const slug = { [PAGES.askills]: "askills", [PAGES.erp]: "erp", [PAGES.borne]: "borne", [PAGES.systrack]: "systrack" };
+    assert.equal(list.filter((t) => t.tag === "h1").length, 1, `un seul h1 sur ${name}`);
+    const meta = byClass(list, "pd-meta")[0];
+    assert.ok(meta, `méta Type / Contexte / Stack sur ${name}`);
+    const html = await page(name);
+    for (const label of ["Type", "Contexte", "Stack"]) assert.ok(html.includes(`<dt>${label}</dt>`), `méta « ${label} » sur ${name}`);
+    assert.equal(byClass(list, `vt-${slug[name]}`).filter((t) => hasClass(t, "pd-cover")).length, 1, `visuel héros partagé (.pd-cover.vt-${slug[name]}) sur ${name}`);
+    const next = ORDER[(i + 1) % ORDER.length];
+    const link = byClass(list, "pd-next__link")[0];
+    assert.equal(link?.attrs.href, next, `« Projet suivant » de ${name} vers ${next}`);
+    assert.ok("data-transition" in link.attrs, `transition sur « Projet suivant » de ${name}`);
+    assert.equal(byClass(list, `vt-${slug[next]}`).length, 1, `visuel du projet suivant partagé sur ${name}`);
+  }
+  const home = tags(await page(PAGES.home));
+  for (const s of ["systrack", "askills", "erp", "borne"]) assert.equal(byClass(home, `vt-${s}`).length, 1, `un seul visuel .vt-${s} sur l'accueil`);
+  const motion = await readFile(path.join(dist, "assets/css/motion.css"), "utf8");
+  assert.match(motion, /@view-transition\s*\{\s*navigation:\s*auto;?\s*\}/, "View Transitions entre documents activées");
+  assert.match(motion, /prefers-reduced-motion: reduce\)\s*\{\s*@view-transition\s*\{\s*navigation:\s*none;?\s*\}/, "désactivées en mouvement réduit");
+  await assert.rejects(access(path.join(dist, "assets/css/portfolio-legacy.css")), "design d'origine retiré du build");
+});
+
 test("chaque page charge les fondations (jetons, mouvement, Lenis partagé) dans le bon ordre", async () => {
   for (const name of Object.values(PAGES)) {
     const list = tags(await page(name));
@@ -341,9 +366,9 @@ test("chaque page charge les fondations (jetons, mouvement, Lenis partagé) dans
     assert.ok(at("assets/css/tokens.css") >= 0 && at("assets/css/tokens.css") < at("assets/css/portfolio.css"), `tokens.css avant portfolio.css sur ${name}`);
     assert.ok(at("assets/css/motion.css") > at("assets/css/portfolio.css"), `motion.css après les styles de composants sur ${name}`);
     if (at("assets/css/minitrack.css") >= 0) assert.ok(at("assets/css/motion.css") < at("assets/css/minitrack.css"), name);
-    // Design d'origine : uniquement sur les pages projets, juste après portfolio.css (jusqu'à la phase 6).
-    if (name === PAGES.home) assert.equal(at("assets/css/portfolio-legacy.css"), -1, "l'accueil ne charge plus le design d'origine");
-    else assert.equal(at("assets/css/portfolio-legacy.css"), at("assets/css/portfolio.css") + 1, `portfolio-legacy.css après portfolio.css sur ${name}`);
+    // Design d'origine retiré (phase 6) : aucune page ne le charge.
+    assert.equal(at("assets/css/portfolio-legacy.css"), -1, `design d'origine encore chargé sur ${name}`);
+    if (name !== PAGES.home) assert.equal(at("assets/css/portfolio-details.css"), at("assets/css/portfolio.css") + 1, `portfolio-details.css après portfolio.css sur ${name}`);
 
     // Les globales (gsap, Lenis) sont des scripts classiques en defer : ils doivent
     // précéder les modules qui les utilisent (même file d'exécution, ordre du document).
