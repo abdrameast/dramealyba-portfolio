@@ -1,0 +1,31 @@
+/* =====================================================================
+   Aly-Ba Dramé — Repli sans JavaScript (chargé dans <noscript>)
+   Le menu overlay ne peut pas s'ouvrir sans JS : il devient une
+   navigation en ligne en haut de page, et le bouton Menu (inopérant)
+   ainsi que la bascule de thème sont masqués. Le reste du site est
+   déjà entièrement visible sans JS (amélioration progressive).
+   ===================================================================== */
+#burger,
+.nav__theme,
+.menu__window,
+.menu__theme { display: none !important; }
+
+/* Sans JS, la nav ne suit pas le thème des sections : barre opaque, toujours lisible. */
+.nav__inner {
+  background: var(--bg) !important;
+  border-radius: var(--radius-pill);
+}
+
+.menu {
+  position: static;
+  height: auto;
+  min-height: 0;
+  overflow: visible;
+  visibility: visible;
+  opacity: 1;
+  padding-top: calc(5.5rem + env(safe-area-inset-top));
+}
+/* Même spécificité que l'état fermé de portfolio.css, chargé avant : ceci l'emporte. */
+.menu:not(.open) .menu__col--links,
+.menu:not(.open) .menu__col--cards { transform: none; opacity: 1; }
+.menu__links a { font-size: clamp(1.4rem, 3vw, 2rem); }

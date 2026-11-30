@@ -4,7 +4,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { access, readFile } from "node:fs/promises";
+import { access, readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -308,6 +308,31 @@ test("les primitives d'animation sont posées sur un DOM valide, et jamais autou
   assert.ok(byAttr(home, "data-mask").length >= 1 && byAttr(home, "data-split").length >= 1, "démonstration des primitives sur l'accueil");
 });
 
+test("chaque page partage l'habillage commun : nav, menu accessible, horloge, thème, curseur", async () => {
+  const SECTIONS = ["hero", "about", "skills", "parcours", "projects", "services", "contact"];
+  for (const name of Object.values(PAGES)) {
+    const html = await page(name);
+    const list = tags(html);
+    const prefix = name === PAGES.home ? "" : "index.html";
+    const burger = byId(list, "burger")[0];
+    assert.equal(burger?.tag, "button", `#burger est un bouton sur ${name}`);
+    assert.equal(burger.attrs["aria-controls"], "menu", `#burger[aria-controls=menu] sur ${name}`);
+    assert.equal(burger.attrs["aria-expanded"], "false", `#burger[aria-expanded=false] sur ${name}`);
+    const menu = byId(list, "menu")[0];
+    assert.ok(menu && "data-lenis-prevent" in menu.attrs, `#menu[data-lenis-prevent] sur ${name}`);
+    for (const id of SECTIONS) assert.ok(html.includes(`href="${prefix}#${id}"`), `lien de menu vers ${prefix}#${id} sur ${name}`);
+    assert.ok(list.some((t) => "data-clock" in t.attrs), `horloge [data-clock] sur ${name}`);
+    assert.ok(byClass(list, "nav__theme").every((t) => t.tag === "button" && "aria-pressed" in t.attrs), `bascule de thème accessible sur ${name}`);
+    assert.equal(byClass(list, "cursor").length, 2, `.cursor et .cursor--ring sur ${name}`);
+    assert.match(html, /<noscript><link rel="stylesheet" href="assets\/css\/nojs\.css" \/><\/noscript>/, `repli sans JS sur ${name}`);
+    assert.ok(list.filter((t) => /^(light|dark)$/.test(t.attrs["data-theme"] || "") && !hasClass(t, "mt")).length >= 3, `sections thémées sur ${name}`);
+    if (name !== PAGES.home) {
+      assert.ok(byClass(list, "nav__back").some((t) => t.attrs.href === "index.html#projects"), `« ← Projets » dans la nav de ${name}`);
+      assert.ok(list.some((t) => hasClass(t, "menu__pill") && "aria-current" in t.attrs), `projet courant signalé dans le menu de ${name}`);
+    }
+  }
+});
+
 test("chaque page charge les fondations (jetons, mouvement, Lenis partagé) dans le bon ordre", async () => {
   for (const name of Object.values(PAGES)) {
     const list = tags(await page(name));
@@ -330,7 +355,8 @@ test("chaque page charge les fondations (jetons, mouvement, Lenis partagé) dans
 });
 
 test("les imports des modules publiés pointent vers des fichiers présents dans dist/", async () => {
-  const modules = ["assets/js/portfolio.js", "assets/js/portfolio-details.js", "assets/js/core/motion.js", "assets/js/core/lenis.js"];
+  const core = (await readdir(path.join(dist, "assets/js/core"))).map((name) => `assets/js/core/${name}`);
+  const modules = ["assets/js/portfolio.js", "assets/js/portfolio-details.js", ...core];
   for (const file of modules) {
     const source = await readFile(path.join(dist, file), "utf8");
     for (const [, specifier] of source.matchAll(/^\s*import\s[^"']*["']([^"']+)["']/gm)) {

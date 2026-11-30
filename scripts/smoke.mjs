@@ -236,7 +236,7 @@ async function overflowCheck(scope, page, vp, label = "aucun défilement horizon
   const o = await run(page, `const W = ${vp.width}; const out = [];
     for (const el of $$("body *")) {
       const r = el.getBoundingClientRect();
-      if (!r.width || r.right <= W + 0.5 || getComputedStyle(el).position === "fixed" || el.closest(".marquee, .nav")) continue;
+      if (!r.width || r.right <= W + 0.5 || getComputedStyle(el).position === "fixed" || el.closest(".marquee, .nav, #menu, .cursor")) continue;
       let clipped = false;
       for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
         if (getComputedStyle(p).overflowX !== "visible" && p.getBoundingClientRect().right <= W + 0.5) { clipped = true; break; }
@@ -249,6 +249,36 @@ async function overflowCheck(scope, page, vp, label = "aucun défilement horizon
     return { sw: document.documentElement.scrollWidth, iw: innerWidth, out: out.slice(0, 3) };`);
   const ok = o.iw === vp.width && o.sw <= vp.width;
   expect(scope, label, ok, ok ? "" : `largeur de page ${Math.max(o.sw, o.iw)} px pour ${vp.width} px — ${o.out.join(", ")}`);
+}
+
+/* ------------------------------------------------------------------ */
+/*  Menu overlay (commun aux 5 pages)                                  */
+/* ------------------------------------------------------------------ */
+async function checkMenu(scope, page, vp, anchor = null) {
+  await tap(page, "#burger", vp);
+  const open = await run(page, `await wait(650); const m = $("#menu"); return { open: m.classList.contains("open"), visible: shown(m),
+    expanded: $("#burger").getAttribute("aria-expanded"), focus: m.contains(document.activeElement),
+    locked: document.documentElement.classList.contains("menu-open"), inert: !!$("main").inert,
+    links: $$("#menu .menu__links a").length, wide: document.documentElement.scrollWidth - innerWidth,
+    small: [...m.querySelectorAll("a, button")].filter(shown).filter((e) => e.getBoundingClientRect().height < 44).length };`);
+  expect(scope, "menu : ouverture par le bouton Menu (7 liens)", open.open && open.visible && open.links === 7, `${open.links} liens`);
+  expect(scope, "menu : aria-expanded, focus dans le menu, fond verrouillé et inerte", open.expanded === "true" && open.focus && open.locked && open.inert);
+  expect(scope, "menu : cibles ≥ 44 px, aucun débordement", open.small === 0 && open.wide <= 0, `${open.small} cibles trop petites`);
+  for (let i = 0; i < 30; i++) {
+    for (const type of ["keyDown", "keyUp"]) await page.send("Input.dispatchKeyEvent", { type, key: "Tab", code: "Tab", windowsVirtualKeyCode: 9 });
+  }
+  expect(scope, "menu : focus piégé (30 tabulations)", await run(page, `return $("#menu").contains(document.activeElement) || document.activeElement === $("#burger");`));
+  await escape(page);
+  const esc = await run(page, `return { open: $("#menu").classList.contains("open"), focus: document.activeElement === $("#burger"),
+    inert: !!$("main").inert, expanded: $("#burger").getAttribute("aria-expanded") };`);
+  expect(scope, "menu : Échap ferme et rend le focus au bouton", !esc.open && esc.focus && !esc.inert && esc.expanded === "false");
+  if (anchor) {
+    await tap(page, "#burger", vp);
+    await run(page, `await wait(650); return true;`);
+    await tap(page, `#menu a[href="${anchor}"]`, vp);
+    const after = await run(page, `await wait(1800); return { open: $("#menu").classList.contains("open"), top: Math.round($("${anchor}").getBoundingClientRect().top) };`);
+    expect(scope, `menu : un lien ferme le menu et mène à la section (${anchor})`, !after.open && Math.abs(after.top) < 140, `section à ${after.top} px du haut`);
+  }
 }
 
 /* ------------------------------------------------------------------ */
@@ -265,12 +295,13 @@ async function checkHome(browser, base, vp) {
     fallback: shown($(".hero__fallback")),
     badge: (() => { const r = $(".hero__avail").getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; })(),
     cta: (() => { const r = $(".hero__actions .btn--primary").getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; })(),
-    links: shown($(".nav__links")), burger: shown($("#burger")),
-    cursor: getComputedStyle($(".cursor")).display !== "none",
+    burger: shown($("#burger")), cta: shown($(".nav__cta")), clock: shown($(".nav__clock")) ? $("[data-clock]").textContent : null,
+    navTheme: $("#nav").classList.contains("dark") ? "dark" : "light",
+    cursorHidden: getComputedStyle($(".cursor")).display === "none",
     msgs: $$(".form__msg").filter(shown).map((m) => m.className.replace("form__msg ", "") + "«" + m.textContent.trim().slice(0, 25) + "»"),
     inputFs: Math.min(...$$("#contact-form input, #contact-form textarea").map((i) => parseFloat(getComputedStyle(i).fontSize))),
-    small: $$("a.btn, button, .icon-btn, .nav__links a, .proj__filter, .parcours__tab, #burger, #scroll-top, .footer__col a, .link-arrow")
-      .filter((e) => e.getClientRects().length).map((e) => [e, e.getBoundingClientRect()])
+    small: $$("a.btn, button, .icon-btn, .proj__filter, .parcours__tab, #burger, .nav__icon, .nav__cta, .nav__back, #scroll-top, .footer__col a, .link-arrow")
+      .filter(shown).map((e) => [e, e.getBoundingClientRect()])
       .filter(([, r]) => r.width < 44 || r.height < 44).map(([e, r]) => (e.id ? "#" + e.id : e.className || e.tagName) + " " + Math.round(r.width) + "×" + Math.round(r.height))
   };`);
   consoleCheck(scope, page);
@@ -280,35 +311,47 @@ async function checkHome(browser, base, vp) {
   report(scope, "hero 3D", s0.webgl ? "OK" : s0.fallback ? "INFO" : "ÉCHEC", s0.webgl ? "WebGL actif" : "repli CSS affiché");
   expect(scope, "badge alternance visible sans défiler", s0.badge, "", "ÉCART");
   expect(scope, "CTA principal visible sans défiler", s0.cta, "", "ÉCART");
-  if (vp.width > 760) expect(scope, "liens de nav visibles, burger masqué", s0.links && !s0.burger);
-  else expect(scope, "burger visible, liens de nav masqués", s0.burger && !s0.links);
-  expect(scope, vp.touch ? "curseur masqué au toucher" : "curseur personnalisé actif", s0.cursor === !vp.touch);
+  expect(scope, "nav : bouton Menu visible", s0.burger);
+  if (vp.width >= 1024) expect(scope, "nav : « Me contacter » visible sur desktop", s0.cta);
+  if (vp.width >= 400) expect(scope, "nav : horloge de Paris", /^PAR \d{2}:\d{2}$/.test(s0.clock || ""), s0.clock || "absente");
+  else expect(scope, "nav : horloge masquée sous 400 px", s0.clock === null);
+  expect(scope, "nav : thème de la section survolée (hero clair)", s0.navTheme === "light", s0.navTheme);
+  if (vp.touch) expect(scope, "curseur masqué au toucher", s0.cursorHidden);
+  else {
+    // Curseur à états : apparition au premier mouvement, FOCUS sur un lien.
+    const brand = await run(page, `const r = $("#nav .brand").getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 };`);
+    await page.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 300, y: 400 });
+    await page.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: brand.x, y: brand.y });
+    const c = await run(page, `await wait(300); return { on: document.documentElement.classList.contains("has-cursor"), state: $(".cursor--ring").dataset.state };`);
+    expect(scope, "curseur : apparaît au mouvement, état FOCUS sur un lien", c.on && c.state === "FOCUS", `état ${c.state}`);
+    await page.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 5, y: vp.height - 5 });
+  }
   expect(scope, "messages du formulaire masqués au chargement", s0.msgs.length === 0, s0.msgs.join(", "));
   if (vp.touch) {
     expect(scope, "champs du formulaire ≥ 16 px", s0.inputFs >= 16, `${s0.inputFs} px`, "ÉCART");
     expect(scope, "cibles tactiles ≥ 44 px", s0.small.length === 0, `${s0.small.length} trop petites : ${s0.small.slice(0, 5).join(", ")}`, "ÉCART");
   }
 
-  // Menu mobile
-  if (vp.width <= 760) {
-    await tap(page, "#burger", vp);
-    const open = await run(page, `await wait(500); return { open: $("#menu").classList.contains("open"), visible: shown($("#menu")),
-      expanded: $("#burger").getAttribute("aria-expanded") };`);
-    expect(scope, "menu : ouverture au burger", open.open && open.visible);
-    expect(scope, "menu : aria-expanded sur #burger", open.expanded === "true", `valeur ${open.expanded}`, "ÉCART");
-    await escape(page);
-    const esc = await run(page, `return $("#menu").classList.contains("open");`);
-    expect(scope, "menu : fermeture par Échap", !esc, "", "ÉCART");
-    if (esc) {
-      await tap(page, '#menu a[href="#about"]', vp);
-      const after = await run(page, `await wait(1600); return { open: $("#menu").classList.contains("open"), top: Math.round($("#about").getBoundingClientRect().top) };`);
-      expect(scope, "menu : un lien ferme le menu et mène à la section", !after.open && Math.abs(after.top) < 140, `#about à ${after.top} px`);
-    }
-  } else {
-    await tap(page, '.nav__links a[href="#parcours"]', vp);
-    const top = await run(page, `await wait(1800); return Math.round($("#parcours").getBoundingClientRect().top);`);
-    expect(scope, "ancre de nav (#parcours)", Math.abs(top) < 140, `section à ${top} px du haut`);
-  }
+  // Menu overlay (toutes largeurs) : ouverture, focus piégé, Échap, lien
+  await checkMenu(scope, page, vp, "#parcours");
+
+  // Nav : pilule au défilement, thème de la section survolée (bandeau sombre)
+  const pill = await run(page, `window.scrollTo({ top: $(".marquee").getBoundingClientRect().top + scrollY - 10, behavior: "instant" }); await wait(900);
+    const r = $(".nav__inner").getBoundingClientRect();
+    return { scrolled: $("#nav").classList.contains("scrolled"), width: Math.round(r.width), radius: parseFloat(getComputedStyle($(".nav__inner")).borderTopLeftRadius),
+      theme: $("#nav").classList.contains("dark") ? "dark" : "light" };`);
+  expect(scope, "nav : pilule de verre après 80 px", pill.scrolled && pill.radius > 100 && pill.width < vp.width, `largeur ${pill.width} px`);
+  expect(scope, "nav : thème sombre au-dessus d'une section sombre", pill.theme === "dark", pill.theme);
+
+  // Bascule de thème (nav dès 768 px, menu en dessous), mémorisée
+  const th = await run(page, `const before = document.documentElement.classList.contains("dark") ? "dark" : "light";
+    const button = $$(".nav__theme").find(shown) || $(".menu__theme"); button.click(); await wait(150);
+    const after = document.documentElement.classList.contains("dark") ? "dark" : "light"; let saved = null; try { saved = localStorage.getItem("theme"); } catch {}
+    const pressed = $(".nav__theme").getAttribute("aria-pressed"); button.click(); await wait(100);
+    return { before, after, saved, pressed, restored: (document.documentElement.classList.contains("dark") ? "dark" : "light") === before };`);
+  expect(scope, "bascule de thème : classe de <html>, choix mémorisé, aria-pressed", th.before !== th.after && th.saved === th.after
+    && th.pressed === String(th.after === "dark") && th.restored, `${th.before} → ${th.after} (mémorisé : ${th.saved})`);
+  await run(page, `try { localStorage.removeItem("theme"); } catch {} window.scrollTo({ top: 0, behavior: "instant" }); await wait(300); return true;`);
 
   // Onglets Parcours
   await tap(page, '[data-tab="edu"]', vp);
@@ -391,8 +434,12 @@ async function checkProject(browser, base, vp, file, { autoplay = false } = {}) 
   consoleCheck(scope, page);
   await overflowCheck(scope, page, vp);
   expect(scope, "défilement fluide partagé (Lenis) actif", await run(page, `return document.documentElement.classList.contains("lenis");`));
-  const nav = await run(page, `return { links: shown($(".nav__links")), back: $$(".nav a").filter(shown).map((a) => a.textContent.trim()).join(" | ") };`);
-  report(scope, "navigation", "INFO", nav.links ? "liens de nav visibles" : `pas de menu ; liens visibles : ${nav.back}`);
+  const nav = await run(page, `return { theme: $("#nav").classList.contains("dark") ? "dark" : "light", burger: shown($("#burger")),
+    back: !!$('#menu a[href="index.html#projects"]'), backNav: shown($(".nav__back")), current: $("#menu [aria-current='page']")?.textContent };`);
+  expect(scope, "nav commune : bouton Menu, thème sombre sur le héros", nav.burger && nav.theme === "dark", nav.theme);
+  expect(scope, "retour aux projets : dans le menu (et dans la nav dès 768 px)", nav.back && (vp.width < 768 || nav.backNav));
+  expect(scope, "menu : projet courant signalé (aria-current)", !!nav.current, nav.current || "aucun");
+  await checkMenu(scope, page, vp);
   await tap(page, ".pd-thumb:nth-child(3)", vp);
   const g = await run(page, `const slides = $$(".pd-window__body img"), thumbs = $$(".pd-thumb");
     return { slide: slides.findIndex((s) => s.classList.contains("active")), thumb: thumbs.findIndex((t) => t.classList.contains("active")),
@@ -434,6 +481,12 @@ async function checkSysTrack(browser, base, vp) {
   expect(scope, "data-lenis-prevent sur #minitrack-app", a.lenisPrevent, "", "ÉCART");
   if (vp.touch) expect(scope, "champs MiniTrack ≥ 16 px", a.inputs >= 16, `${a.inputs} px`, "ÉCART");
   if (!vp.touch) {
+    // Curseur personnalisé masqué au-dessus de la démo (curseur natif seul).
+    const center = await run(page, `const r = $("#minitrack-app").getBoundingClientRect(); return { x: r.left + r.width / 2, y: Math.max(r.top + 80, 120) };`);
+    await page.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 20, y: 20 });
+    await page.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: center.x, y: center.y });
+    const cur = await run(page, `await wait(250); return $(".cursor--ring").dataset.state;`);
+    expect(scope, "curseur masqué au-dessus de MiniTrack", cur === "HIDDEN", `état ${cur}`);
     // Molette au-dessus de la démo : le défilement interne reste natif (data-lenis-prevent).
     const box = await run(page, `const app = $("#minitrack-app"); app.querySelector('[data-act="nav"][data-view="movements"]').click(); await wait(400);
       const scroller = [...app.querySelectorAll("*")].find((e) => /(auto|scroll)/.test(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight + 40 && e.clientHeight > 150);
@@ -544,6 +597,7 @@ async function checkReduced(browser, base, vp) {
   expect(scope, "barres remplies d'office", r.bars);
   expect(scope, "manifeste entièrement allumé", r.lit);
   expect(scope, "primitives inactives (ni découpage, ni masque)", r.primitives);
+  expect(scope, "pas de curseur personnalisé", await run(page, `return getComputedStyle($(".cursor--ring")).display === "none";`));
   expect(scope, "machine à écrire figée", r.typedFrozen, "", "ÉCART");
   await page.close();
 }
@@ -560,6 +614,8 @@ async function checkNoJs(browser, base, vp) {
     bars: $$(".bar__fill").filter((b) => b.getBoundingClientRect().width > 0).length, total: $$(".bar__fill").length,
     primitives: $$(".split-line").length === 0 && $$("[data-mask]").every((m) => getComputedStyle(m).clipPath === "none") };`);
   expect(scope, "primitives inactives : masques et titres visibles tels quels", r.primitives);
+  expect(scope, "menu affiché en navigation en ligne, bouton Menu masqué", await run(page,
+    `return shown($("#menu")) && !shown($("#burger")) && $$("#menu .menu__links a").filter(shown).length === 7;`));
   expect(scope, "accueil : tout le contenu visible", r.hidden === 0 && r.sections >= 7, `${r.hidden} masqués, ${r.sections} sections`);
   expect(scope, "formulaire en POST natif vers Formspree", r.form);
   expect(scope, "messages du formulaire masqués", r.msgs.length === 0, r.msgs.join(", "));

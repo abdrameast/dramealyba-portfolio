@@ -6,6 +6,9 @@
    ===================================================================== */
 import { reduced, isTouch, revealBlocks, initMasks, initSplits } from "./core/motion.js";
 import { lenis } from "./core/lenis.js";
+// Habillage commun : nav, horloge, thème, menu overlay (#burger, #menu) et curseur.
+import { closeMenu } from "./core/nav.js";
+import "./core/cursor.js";
 
 (function () {
   "use strict";
@@ -39,23 +42,22 @@ import { lenis } from "./core/lenis.js";
       const el = $(id);
       if (!el) return;
       e.preventDefault();
-      closeMenu();
+      closeMenu({ restoreFocus: false });
       scrollToTarget(el);
     });
   });
 
   /* ------------------------------------------------------------ */
-  /*  Navigation: scrolled state + active link + progress bar     */
+  /*  Lien actif (menu) + barre de progression + retour en haut    */
+  /*  (l'état .scrolled de la nav est géré par core/nav.js)        */
   /* ------------------------------------------------------------ */
-  const nav = $("#nav");
   const progressBar = $(".scroll-progress");
   const scrollTopBtn = $("#scroll-top");
   const sections = $$("main section[id]");
-  const navLinks = $$(".nav__links a");
+  const navLinks = $$("#menu .menu__links a");
 
   function onScroll() {
     const y = window.scrollY || document.documentElement.scrollTop;
-    if (nav) nav.classList.toggle("scrolled", y > 40);
     if (scrollTopBtn) scrollTopBtn.classList.toggle("show", y > 600);
 
     const docH = document.documentElement.scrollHeight - window.innerHeight;
@@ -68,30 +70,14 @@ import { lenis } from "./core/lenis.js";
       if (y >= s.offsetTop - 140) current = s.id;
     });
     navLinks.forEach((l) => {
-      l.classList.toggle("active", l.getAttribute("href") === "#" + current);
+      const active = l.getAttribute("href") === "#" + current;
+      l.classList.toggle("active", active);
+      if (active) l.setAttribute("aria-current", "location");
+      else l.removeAttribute("aria-current");
     });
   }
   window.addEventListener("scroll", onScroll, { passive: true });
   onScroll();
-
-  /* ------------------------------------------------------------ */
-  /*  Mobile menu                                                  */
-  /* ------------------------------------------------------------ */
-  const burger = $("#burger");
-  const menu = $("#menu");
-  function closeMenu() {
-    if (!menu) return;
-    menu.classList.remove("open");
-    if (burger) burger.innerHTML = '<i class="bi bi-list"></i>';
-    if (lenis) lenis.start();
-  }
-  if (burger && menu) {
-    burger.addEventListener("click", () => {
-      const open = menu.classList.toggle("open");
-      burger.innerHTML = open ? '<i class="bi bi-x-lg"></i>' : '<i class="bi bi-list"></i>';
-      if (lenis) open ? lenis.stop() : lenis.start();
-    });
-  }
 
   /* ------------------------------------------------------------ */
   /*  Typed role effect                                            */
@@ -124,30 +110,6 @@ import { lenis } from "./core/lenis.js";
       }
     }
     type();
-  }
-
-  /* ------------------------------------------------------------ */
-  /*  Custom cursor                                                */
-  /* ------------------------------------------------------------ */
-  if (!isTouch) {
-    const dot = $(".cursor:not(.cursor--ring)");
-    const ring = $(".cursor--ring");
-    let mx = 0, my = 0, rx = 0, ry = 0;
-    window.addEventListener("mousemove", (e) => {
-      mx = e.clientX; my = e.clientY;
-      if (dot) { dot.style.left = mx + "px"; dot.style.top = my + "px"; }
-    });
-    function ringLoop() {
-      rx += (mx - rx) * 0.18;
-      ry += (my - ry) * 0.18;
-      if (ring) { ring.style.left = rx + "px"; ring.style.top = ry + "px"; }
-      requestAnimationFrame(ringLoop);
-    }
-    ringLoop();
-    $$("[data-cursor], a, button").forEach((el) => {
-      el.addEventListener("mouseenter", () => document.body.classList.add("cursor-hover"));
-      el.addEventListener("mouseleave", () => document.body.classList.remove("cursor-hover"));
-    });
   }
 
   /* ------------------------------------------------------------ */

@@ -5,6 +5,9 @@
    ===================================================================== */
 import { reduced } from "./core/motion.js";
 import { lenis } from "./core/lenis.js";
+// Habillage commun : nav, horloge, thème, menu overlay (#burger, #menu) et curseur.
+import "./core/nav.js";
+import "./core/cursor.js";
 
 (function () {
   "use strict";
@@ -16,14 +19,12 @@ import { lenis } from "./core/lenis.js";
   const y = $("#year");
   if (y) y.textContent = new Date().getFullYear();
 
-  /* Nav state + scroll progress + scroll-top ----------------------- */
-  const nav = $("#nav");
+  /* Scroll progress + scroll-top (état .scrolled de la nav : core/nav.js) */
   const progress = $(".scroll-progress");
   const toTop = $("#scroll-top");
 
   function onScroll() {
     const sy = window.scrollY || document.documentElement.scrollTop;
-    if (nav) nav.classList.toggle("scrolled", sy > 40);
     if (toTop) toTop.classList.toggle("show", sy > 600);
     if (progress) {
       const docH = document.documentElement.scrollHeight - window.innerHeight;

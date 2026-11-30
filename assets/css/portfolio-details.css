@@ -4,21 +4,8 @@
    --paper --card --ink --muted --accent --line --font-display/mono, etc.)
    ===================================================================== */
 
-/* ------------------------------------------------------------------ */
-/*  Nav over a dark hero                                               */
-/* ------------------------------------------------------------------ */
-.nav--on-dark:not(.scrolled) .brand,
-.nav--on-dark:not(.scrolled) .nav__links a,
-.nav--on-dark:not(.scrolled) .nav__burger { color: var(--paper); }
-.nav--on-dark:not(.scrolled) .nav__links a:hover { color: #fff; }
-.nav--on-dark:not(.scrolled) .btn--ghost { color: var(--paper); border-color: rgba(255,255,255,0.28); }
-.nav--on-dark:not(.scrolled) .btn--ghost:hover { background: var(--paper); color: var(--ink); border-color: var(--paper); }
-
-@media (max-width: 760px) {
-  .nav--on-dark .nav__links { display: none; }
-  .nav--on-dark .nav__burger { display: none; }
-  .nav--on-dark .nav__cta .btn { display: inline-flex; padding: 0.7em 1.1em; }
-}
+/* La nav commune (portfolio.css, core/nav.js) prend seule le thème de la
+   section survolée : héros sombre (data-theme="dark"), contenu clair. */
 
 /* ------------------------------------------------------------------ */
 /*  Hero banner                                                        */
