@@ -94,11 +94,22 @@ Le site actuel reste identique fonctionnellement avec les fondations branchées 
 
 | Ancien | Nouveau | Mobile |
 |---|---|---|
-| `[data-reveal]` (et `left`, `right`, `scale`) : `gsap.to` opacité + translation, déclenché à `top 86%` | **Réimplémenté** avec les jetons : `y: 90 → 0`, `autoAlpha`, 0,8 s `power3.out`, décalage 0,2 s, déclenché à `top+=100px bottom`. Les variantes `left` / `right` deviennent **verticales** ou sont bornées par un conteneur en `overflow-x: clip`, ce qui corrige **A4**. Toujours sous `html.anim`. | Identique, sans translation horizontale. |
-| *(nouveau)* MaskReveal | `[data-mask]` > `.mask__inner` : polygone piloté par `--left-y` / `--right-y`, intérieur de `scale(1.3)` à `1`, puis **`clearProps`** de `clip-path` et `transform` à la fin. Variantes : image de carte, survol de ligne, bord incliné, révélation par la croix (SVG `aria-hidden`). | Survol de ligne remplacé par une image visible d'office. |
-| *(nouveau)* Montée des titres | Découpeur maison (mots, puis lignes), sur le modèle du manifeste ; `yPercent: 100 → 0` dans des lignes en `overflow: hidden`, décalage 0,08 s. Le texte reste dans le HTML, les `span` sont posés par JS sous `html.anim`. | Identique. |
+| `[data-reveal]` (et `left`, `right`, `scale`) : `gsap.to` opacité + translation, déclenché à `top 86%` | **Réimplémenté** (`revealBlocks`) avec les jetons : `y: 90 → 0`, opacité 0 → 1, 0,8 s `power3.out`, décalage 0,2 s entre blocs qui entrent ensemble (`ScrollTrigger.batch`), déclenché à `top+=100px bottom`. Les variantes `left` / `right` gardent leur décalage horizontal **à partir de 1024 px seulement** ; en dessous, elles montent, ce qui corrige **A4**. À la fin, `.is-revealed` et plus de `transform`, sauf si une parallaxe l'utilise. Toujours sous `html.anim`. | Montée verticale. |
+| *(nouveau)* MaskReveal | `[data-mask]` > `.mask__inner` (`maskReveal`, `initMasks`) : polygone piloté par `--left-y` / `--right-y` (variables enregistrées), intérieur de `scale(1.3)` à `1`, déclenché une fois à `top 85%`. À la fin, `.is-revealed` : ni `clip-path` ni `transform`. Variantes : défaut ; `card` (1,2 s `power3.out`, image 1.2 → 1 sur 1,68 s, `[data-mask-caption]` en fondu décalé de 0,2 s) ; `angled` (`--right-y` démarre 0,08 s après) ; `row` et `cross` au survol d'un `[data-mask-hover]` (0,6 s à l'entrée, 0,3 s à la sortie, `:focus-within` compris). | `row` et `cross` sont visibles d'office au toucher (états cachés réservés à `(hover: hover) and (pointer: fine)`). |
+| *(nouveau)* Montée des titres | `[data-split]` (`splitLines`, `textRise`, `initSplits`) : découpeur maison, d'abord en mots puis en lignes ; il garde `<em>` / `<strong>` autour de chaque mot, et `<br>` force une ligne. Lancé **après le chargement des polices**, pour des lignes justes. `yPercent: 100 → 0` dans des lignes en `overflow: hidden`, décalage 0,08 s. Avant l'animation, un changement de largeur redécoupe ; **après, le HTML d'origine est restauré** (aucun `span` résiduel). | Identique. |
 
-**Démonstration** sur une seule section (À propos), sans casser `[data-reveal]` ailleurs.
+**Démonstration** sur la section À propos :
+- titre de section et sous-titre en `[data-split]` ;
+- portrait en MaskReveal `card` avec sa légende ;
+- paragraphes, faits et qualités en `[data-reveal]` réimplémenté.
+
+Partout ailleurs, `[data-reveal]` passe à la nouvelle implémentation. Les variantes `angled`, `row` et `cross` ont été vérifiées sur un élément de test ; elles serviront en phases 5 et 6 (hero, index des projets).
+
+**Arbitrages (la fonction gagne)** :
+- **Opacité plutôt qu'`autoAlpha`** pour les blocs : un bloc pas encore révélé reste atteignable au clavier. `visibility: hidden` l'aurait sauté (formulaire de contact compris).
+- **Croix en polygone CSS** (variable `--cross`) plutôt qu'en `clipPath` SVG : même rendu, transitions natives, aucun SVG à dupliquer par élément, comportement fiable sur Safari.
+- **Lecteurs d'écran** : pendant l'animation, les lignes sont `aria-hidden` et une copie du texte (`.split-sr`, masquée visuellement) reste lue. Le HTML d'origine revient ensuite.
+- **Parallaxe des titres de section conservée** : la montée des blocs n'écrase plus les autres effets (`overwrite: "auto"`) et ne retire pas un `transform` encore utilisé.
 
 ---
 
@@ -221,7 +232,7 @@ Libellés accessibles « PDF · 77 Ko ». Jamais d'`<iframe>`, d'`<object>` ni d
 |---|---|---|---|
 | 1. Audit ✅ | `docs/INVENTAIRE-FONCTIONNEL.md`, `docs/PLAN-REFONTE.md`, `docs/captures/avant/`, `tests/caracterisation.test.mjs`, `scripts/smoke.mjs`, `package.json` | — (constat) | `npm test` vert, smoke de départ consigné |
 | 2. Fondations ✅ | `tokens.css`, `motion.css`, `core/motion.js`, `core/lenis.js`, `portfolio.js`, `portfolio-details.js`, `build.mjs`, les 5 pages (`<link>`, polices, scripts) | A12 | Site inchangé fonctionnellement |
-| 3. Primitives | `motion.css`, `core/motion.js`, `portfolio.js` (révélations) | A4 | Démo sur une section |
+| 3. Primitives ✅ | `motion.css`, `core/motion.js`, `portfolio.js` (révélations), `index.html` (À propos) | A4 | Démo sur une section |
 | 4. Habillage | `core/nav.js`, `core/cursor.js`, `portfolio.css`, les 5 pages (nav, menu, `viewport-fit=cover` + zones sûres) | A6 (partiel), A7, A8, A15 (nav), viewport de A14 | Nav, menu, curseur, thème, desktop et mobile |
 | 5. Accueil | `index.html`, `portfolio.css`, `portfolio.js`, `hero3d.js`, `assets/cv/`, `preview.mjs` | A5 (formulaire), A6, A9, A10, A11, A13, A16 | Formulaire testé en réel ; test CV vert |
 | 6. Projets | 4 pages, `portfolio-details.css`, `portfolio-details.js`, `core/transition.js` | A3, A15 (galerie) | Gabarit, galeries, transitions et repli |
