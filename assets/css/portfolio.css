@@ -1098,10 +1098,12 @@ body.cursor-hover .cursor--ring { width: 64px; height: 64px; border-color: var(-
   box-shadow: 0 0 0 4px var(--accent-soft);
 }
 .form__foot { margin-top: 1.3rem; display: flex; align-items: center; gap: 1.2rem; flex-wrap: wrap; }
+/* Masqués par défaut (avec ou sans JS) : portfolio.js n'affiche que le message
+   de l'état en cours, par style.display. */
 .form__msg { font-size: 0.9rem; display: none; }
-.form__msg.loading { display: block; color: var(--muted); }
-.form__msg.error { display: block; color: var(--accent-2); }
-.form__msg.success { display: block; color: #16794a; }
+.form__msg.loading { color: var(--muted); }
+.form__msg.error { color: var(--accent-2); }
+.form__msg.success { color: #16794a; }
 
 /* ------------------------------------------------------------------ */
 /*  Footer                                                             */

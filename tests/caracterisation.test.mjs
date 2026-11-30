@@ -226,6 +226,15 @@ async function cssRules(sheet) {
     selectors.split(",").map((s) => [s.trim(), body]));
 }
 
+test("les messages du formulaire restent masqués tant que le JS ne les affiche pas", async () => {
+  const rules = await cssRules("assets/css/portfolio.css");
+  const base = rules.filter(([s]) => s === ".form__msg");
+  assert.ok(base.some(([, body]) => /display\s*:\s*none/.test(body)), ".form__msg { display: none }");
+  for (const [selector, body] of rules.filter(([s]) => /^\.form__msg\.(loading|error|success)$/.test(s))) {
+    assert.doesNotMatch(body, /display\s*:\s*(?!none)/, `${selector} ne doit pas afficher le message par défaut`);
+  }
+});
+
 test("le cadre de MiniTrack ne piège pas le plein écran de la démo", async () => {
   // Ancêtres de #minitrack-app : un contexte d'empilement ou un bloc conteneur ici
   // enferme .mt.is-full (position: fixed; z-index: 9999) sous la nav fixe.
