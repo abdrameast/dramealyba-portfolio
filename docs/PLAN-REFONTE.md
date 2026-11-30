@@ -160,7 +160,7 @@ Le site actuel reste identique fonctionnellement avec les fondations branchées 
 |---|---|
 | Démo `#minitrack` | Reste **en haut de page**, juste après le héros. La notice « Démonstration locale, sans connexion. » reste **inchangée**. |
 | `#minitrack-app` et son contenu | **Intouchables.** Ajout de `data-lenis-prevent` (**A12**). Révélation par **fondu d'opacité uniquement**. Curseur natif au-dessus. |
-| Cadre `.demo-band` / `.demo-stage` / légende / notice | Restylables. **Correctif A1** : plus de contexte d'empilement qui enferme le plein écran (retirer `isolation`, ou masquer la nav et ses satellites sous `body.mt-locked`). |
+| Cadre `.demo-band` / `.demo-stage` / légende / notice | Restylables. A1 est corrigé (`body.mt-locked .demo-band { isolation: auto; }`) : ne réintroduire **aucun** contexte d'empilement actif pendant le plein écran (test de caractérisation). |
 | Façade mobile | Dans `.demo-stage` : bouton **« ▶ Lancer la démo »** qui déclenche le **plein écran existant** (`[data-act="full"]`). La page ne reste jamais piégée dans l'îlot défilant. Mode en ligne conservé sur tablette et desktop. |
 | `minitrack.css` (`/* mobile */` seulement) | `@container (max-width: 480px)` : barre latérale en icônes ou en onglets bas, filtres sur une colonne, colonnes secondaires masquées (`.mt-hide-sm`). Champs à 16 px (**A5**, 13 px aujourd'hui). Modale et tiroir en plein écran sous 480 px (`inset: 0`, `100dvh`, zones sûres, fermeture de 44 px). Zones sûres sur le plein écran. Toasts en haut, hors de la zone des actions. |
 | Validation | Checklist MiniTrack complète en desktop **et** mobile. Exports CSV ouverts sur iOS et Android : comportement noté dans l'inventaire. |
@@ -203,7 +203,7 @@ Libellés accessibles « PDF · 77 Ko ». Jamais d'`<iframe>`, d'`<object>` ni d
 
 | # | Sujet | Proposition |
 |---|---|---|
-| R1 | **A1 et A2 sont en production aujourd'hui** | Les corriger tout de suite, en deux commits CSS isolés, sans attendre les phases 5 et 7. |
+| R1 | **A1 et A2 étaient en production** | ✅ Corrigés tout de suite après la phase 2, en commits CSS isolés, avec leurs tests. |
 | R2 | Lenis arrive sur les pages projets, y compris SysTrack (**fait en phase 2**) | `data-lenis-prevent` sur `#minitrack-app`, arrêt de Lenis sur `body.mt-locked` (observé, `minitrack.js` n'est pas modifié). Couvert par les tests et le smoke. Alternative plus prudente si tu préfères : pas de Lenis sur la page SysTrack. |
 | R3 | Flip (réagencement des filtres) | **Pas de Flip** : il faudrait vendoriser un plugin de plus. Transition CSS à la place. |
 | R4 | View Transitions | Chromium et Safari récent uniquement ; repli maison ailleurs. Aucune incidence sur la CSP (CSS pur + script externe). |
@@ -223,8 +223,8 @@ Libellés accessibles « PDF · 77 Ko ». Jamais d'`<iframe>`, d'`<object>` ni d
 | 2. Fondations ✅ | `tokens.css`, `motion.css`, `core/motion.js`, `core/lenis.js`, `portfolio.js`, `portfolio-details.js`, `build.mjs`, les 5 pages (`<link>`, polices, scripts) | A12 | Site inchangé fonctionnellement |
 | 3. Primitives | `motion.css`, `core/motion.js`, `portfolio.js` (révélations) | A4 | Démo sur une section |
 | 4. Habillage | `core/nav.js`, `core/cursor.js`, `portfolio.css`, les 5 pages (nav, menu, `viewport-fit=cover` + zones sûres) | A6 (partiel), A7, A8, A15 (nav), viewport de A14 | Nav, menu, curseur, thème, desktop et mobile |
-| 5. Accueil | `index.html`, `portfolio.css`, `portfolio.js`, `hero3d.js`, `assets/cv/`, `preview.mjs` | A2, A5 (formulaire), A6, A9, A10, A11, A13, A16 | Formulaire testé en réel ; test CV vert |
+| 5. Accueil | `index.html`, `portfolio.css`, `portfolio.js`, `hero3d.js`, `assets/cv/`, `preview.mjs` | A5 (formulaire), A6, A9, A10, A11, A13, A16 | Formulaire testé en réel ; test CV vert |
 | 6. Projets | 4 pages, `portfolio-details.css`, `portfolio-details.js`, `core/transition.js` | A3, A15 (galerie) | Gabarit, galeries, transitions et repli |
-| 7. SysTrack | Cadre `.demo-*`, `minitrack.css` (`/* mobile */`) | A1, A5 (MiniTrack) | Checklist MiniTrack complète, desktop et mobile |
+| 7. SysTrack | Cadre `.demo-*`, `minitrack.css` (`/* mobile */`) | A5 (MiniTrack), A17 | Checklist MiniTrack complète, desktop et mobile |
 | 8. Intro | `index.html`, `core/intro.js`, `motion.css` | — | ≤ 2 s, une fois par session |
 | 9. Finitions | Partout | A11 (lien d'évitement), A14 | Lighthouse mobile : Perf ≥ 85, A11y ≥ 95, CLS < 0,05, LCP < 2,5 s ; vrais appareils |
