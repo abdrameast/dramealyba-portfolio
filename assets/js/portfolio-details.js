@@ -46,17 +46,22 @@ import "./core/cursor.js";
   const revealEls = $$("[data-reveal]");
   if (revealEls.length && "IntersectionObserver" in window && !reduced) {
     document.documentElement.classList.add("pd-anim");
+    const pending = new Set(revealEls);
+    const reveal = (el) => {
+      el.classList.add("in");
+      pending.delete(el);
+      io.unobserve(el);
+    };
     const io = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((en) => {
-          if (en.isIntersecting) {
-            en.target.classList.add("in");
-            io.unobserve(en.target);
-          }
-        });
-      },
+      (entries) => entries.forEach((en) => { if (en.isIntersecting) reveal(en.target); }),
       { threshold: 0.12, rootMargin: "0px 0px -8% 0px" }
     );
+    // Saut (ancre, retour en haut, touche Fin, défilement très rapide) : un bloc
+    // passé au-dessus de l'écran sans l'avoir croisé n'est jamais signalé par
+    // l'observateur ; il est révélé dès qu'il est dépassé.
+    window.addEventListener("scroll", () => {
+      pending.forEach((el) => { if (el.getBoundingClientRect().top < window.innerHeight * 0.92) reveal(el); });
+    }, { passive: true });
     revealEls.forEach((el) => io.observe(el));
   }
 

@@ -295,7 +295,7 @@ async function checkHome(browser, base, vp) {
     fallback: shown($(".hero__fallback")),
     badge: (() => { const r = $(".hero__avail").getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; })(),
     cta: (() => { const r = $(".hero__actions .btn--primary").getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; })(),
-    burger: shown($("#burger")), cta: shown($(".nav__cta")), clock: shown($(".nav__clock")) ? $("[data-clock]").textContent : null,
+    burger: shown($("#burger")), navCta: shown($(".nav__cta")), clock: shown($(".nav__clock")) ? $("[data-clock]").textContent : null,
     navTheme: $("#nav").classList.contains("dark") ? "dark" : "light",
     cursorHidden: getComputedStyle($(".cursor")).display === "none",
     msgs: $$(".form__msg").filter(shown).map((m) => m.className.replace("form__msg ", "") + "«" + m.textContent.trim().slice(0, 25) + "»"),
@@ -312,7 +312,7 @@ async function checkHome(browser, base, vp) {
   expect(scope, "badge alternance visible sans défiler", s0.badge, "", "ÉCART");
   expect(scope, "CTA principal visible sans défiler", s0.cta, "", "ÉCART");
   expect(scope, "nav : bouton Menu visible", s0.burger);
-  if (vp.width >= 1024) expect(scope, "nav : « Me contacter » visible sur desktop", s0.cta);
+  if (vp.width >= 1024) expect(scope, "nav : « Me contacter » visible sur desktop", s0.navCta);
   if (vp.width >= 400) expect(scope, "nav : horloge de Paris", /^PAR \d{2}:\d{2}$/.test(s0.clock || ""), s0.clock || "absente");
   else expect(scope, "nav : horloge masquée sous 400 px", s0.clock === null);
   expect(scope, "nav : thème de la section survolée (hero clair)", s0.navTheme === "light", s0.navTheme);
