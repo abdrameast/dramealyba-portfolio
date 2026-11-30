@@ -170,6 +170,34 @@ Partout ailleurs, `[data-reveal]` passe à la nouvelle implémentation. Les vari
 
 **Validation** : un envoi Formspree **réel** avec JS et un sans JS (à faire par toi ou avec ton accord, puisque ça t'envoie un e-mail).
 
+**Livré en phase 5** :
+- **Organisation des feuilles** : `portfolio.css` est réécrit (base, habillage commun, accueil, CV) et ne lit plus que les nouveaux jetons. L'ancien design part dans `portfolio-legacy.css`, chargé **uniquement par les pages projets**, juste après `portfolio.css`, jusqu'à leur refonte en phase 6. L'accueil ne charge plus aucune règle d'origine.
+- **Thème** : l'accueil suit le thème global (sombre par défaut). Ses sections portent `data-theme="auto"` et la nav prend alors le thème courant. Avant tout script, `tokens.css` suit `prefers-color-scheme` : pas de flash pour qui n'a jamais choisi, et pas de script bloquant dans `<head>`. `color-scheme` suit le thème (`--scheme`).
+- **Hero** :
+  - titre « Aly-Ba / ⇥ Dramé » (deuxième ligne indentée, en italique persimmon), badge alternance, machine à écrire avec son premier libellé dans le HTML ;
+  - CTA « Voir mes projets » et « Me contacter », puis « Télécharger mon CV · PDF · 77 Ko » ;
+  - liste verticale de pilules projets, avec une pastille « Démo jouable » vers `#minitrack`.
+- **Nœud 3D** : ré-éclairé selon le thème (noir brillant à liseré persimmon en sombre, persimmon en clair). Il n'est plus sous le texte (A16). Sa boucle est arrêtée hors écran et quand l'onglet est masqué (A13).
+- **Aperçus projets** (desktop à pointeur fin) : au survol ou au focus d'une pilule, l'aperçu prend la scène (fond plein cadre à la couleur du projet, vignette, titre serif, type, description), en trois mises en page qui alternent.
+- **Accueil, section par section** :
+  - bandeau en Space Mono ; manifeste en Fraunces 300 géant ;
+  - À propos : portrait inséré entre les mots, faits en lignes fines, qualités en pilules, « Voir mon CV » ;
+  - compétences en lignes, barres en filet fin remplies d'office sans JS (A9) ;
+  - Parcours : onglets en pilules au motif ARIA complet (A11) ; frise en lignes, date en mono ;
+  - projets : carte phare SysTrack (MaskReveal `card`), autres projets en lignes d'index avec vignette révélée au survol (MaskReveal `row`, visible d'office au toucher), filtres avec `aria-pressed` ;
+  - services en lignes ; grand appel « Travaillons ensemble —— » ; carte CV complète ;
+  - formulaire **intact** (mêmes `action`, `method`, champs et messages), champs à 16 px (A5), `autocomplete`, `inputmode`, messages dans une zone `role="status"` / `aria-live` (A11) ;
+  - pied de page « Créons quelque chose d'utile. » avec horloge, lien CV et retour en haut ; année écrite dans le HTML (A9).
+- **CV** (section 9) : fichier publié, 8 liens sur l'accueil, 4 sur chaque page projet (pilule de nav, carte du menu avec Voir / Télécharger, pied de page). Le test du CV passe : la suite ne compte plus aucun `todo`.
+
+**Arbitrages (la fonction gagne)** :
+- **Aperçus sur mobile** : option « cartes empilées » plutôt que la liste aimantée. Au toucher, les pilules restent de simples liens, et les visuels sont visibles d'office dans la section Projets. Le badge et les CTA restent ainsi dans le premier écran à 390 × 844.
+- **Mises en page des aperçus** : décalées vers la gauche (colonnes 1 à 8), pour ne jamais passer sous la colonne des pilules.
+- **Titre « À propos »** : il monte en bloc (`data-reveal`). Le découpage en lignes (`data-split`) casserait le portrait inséré entre les mots.
+- **Onglets Parcours sans JS** : les deux frises sont affichées et les onglets masqués (`html.js`).
+- **Pilule « CV » de la nav** : une seule action (Voir), faute de place. « Voir » et « Télécharger » sont côte à côte partout ailleurs (menu, carte Contact, hero pour le téléchargement).
+- **Visionneuse PDF** : le PDF est servi avec les en-têtes de `vercel.json` (`object-src 'none'`, `X-Frame-Options: DENY`). Je n'ai pas pu vérifier que la visionneuse intégrée de Chrome desktop l'affiche (pas de visionneuse en headless). C'est **à tester à la main** ; si elle est bloquée, la correction toucherait aux en-têtes du seul chemin `/assets/cv/`, ce qui demande ton accord.
+
 ---
 
 ## 6. Pages projets et transitions (phase 6)
@@ -216,7 +244,7 @@ Deux liens, toujours côte à côte :
 - « Voir le CV » : `target="_blank" rel="noopener"` ;
 - « Télécharger » : `download="CV_Aly-Ba_Drame_2026_Developpeur_FullStack.pdf"`.
 
-Libellés accessibles « PDF · 77 Ko ». Jamais d'`<iframe>`, d'`<object>` ni d'`<embed>`. Le test `todo` de `tests/caracterisation.test.mjs` passera alors au vert.
+Libellés accessibles « PDF · 77 Ko ». Jamais d'`<iframe>`, d'`<object>` ni d'`<embed>`. ✅ Livré en phase 5 : le test du CV de `tests/caracterisation.test.mjs` est vert.
 
 | Endroit | Desktop | Mobile |
 |---|---|---|
@@ -254,7 +282,7 @@ Libellés accessibles « PDF · 77 Ko ». Jamais d'`<iframe>`, d'`<object>` ni d
 | 2. Fondations ✅ | `tokens.css`, `motion.css`, `core/motion.js`, `core/lenis.js`, `portfolio.js`, `portfolio-details.js`, `build.mjs`, les 5 pages (`<link>`, polices, scripts) | A12 | Site inchangé fonctionnellement |
 | 3. Primitives ✅ | `motion.css`, `core/motion.js`, `portfolio.js` (révélations), `index.html` (À propos) | A4 | Démo sur une section |
 | 4. Habillage ✅ | `core/nav.js`, `core/theme.js`, `core/cursor.js`, `nojs.css`, `portfolio.css`, `portfolio-details.css`, les 5 pages (nav, menu, curseur) | A6 (nav et menu), A7, A8, A15 (nav, curseur) | Nav, menu, curseur, thème, desktop et mobile |
-| 5. Accueil | `index.html`, `portfolio.css`, `portfolio.js`, `hero3d.js`, `assets/cv/`, `preview.mjs` | A5 (formulaire), A6, A9, A10, A11, A13, A16 | Formulaire testé en réel ; test CV vert |
+| 5. Accueil ✅ | `index.html`, `portfolio.css` (réécrit), `portfolio-legacy.css`, `tokens.css`, `portfolio.js`, `hero3d.js`, `core/nav.js`, `assets/cv/`, `build.mjs`, `preview.mjs`, les 5 pages (CV) | A5 (formulaire), A6, A9, A10, A11, A13, A16 | Test CV vert ; envoi Formspree réel à faire avec ton accord |
 | 6. Projets | 4 pages, `portfolio-details.css`, `portfolio-details.js`, `core/transition.js` | A3, A15 (galerie) | Gabarit, galeries, transitions et repli |
 | 7. SysTrack | Cadre `.demo-*`, `minitrack.css` (`/* mobile */`), les 5 pages (`viewport-fit=cover`) | A5 (MiniTrack), A17, viewport de A14 | Checklist MiniTrack complète, desktop et mobile |
 | 8. Intro | `index.html`, `core/intro.js`, `motion.css` | — | ≤ 2 s, une fois par session |
