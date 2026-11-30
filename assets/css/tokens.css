@@ -58,8 +58,9 @@
   --dur-image: 1.2s;
   --dur-page: 1.5s;
 
-  /* Grille */
+  /* Grille et barre de navigation */
   --grid-columns: 4;
+  --nav-h: 4.5rem;
 }
 
 @media (min-width: 1024px) {
@@ -80,11 +81,14 @@
 /*  Une classe .dark / .light posée sur une section re-thème son       */
 /*  sous-arbre. MiniTrack garde ses propres jetons --mt-* : aucun nom  */
 /*  de ce fichier ne commence par --mt-.                               */
-/*  color-scheme sera posé avec la bascule de thème (phase 4), pour    */
-/*  ne pas assombrir les contrôles natifs du design actuel.            */
+/*  Avant tout script, le thème suit prefers-color-scheme (bloc        */
+/*  @media plus bas) : pas de flash pour qui n'a jamais choisi.        */
 /* ------------------------------------------------------------------ */
 .dark,
 :root:not(.light) {
+  --scheme: dark;
+  --ok: #3ddc84;
+  --ko: #ff7a59;
   --bg: #000;
   --bg-subtle: #171717;
   --bg-invert: #fff;
@@ -99,6 +103,9 @@
 }
 
 .light {
+  --scheme: light;
+  --ok: #16794a;
+  --ko: #c2340f;
   --bg: #f3f1ea;                                      /* papier chaud actuel */
   --bg-subtle: #ece8de;
   --bg-invert: #15141a;
@@ -110,6 +117,26 @@
   --border-subtle: rgba(21, 20, 26, 0.12);
   --button-bg: rgba(21, 20, 26, 0.08);
   --glass-bg: rgba(243, 241, 234, 0.6);
+}
+
+/* Préférence système claire, sans choix mémorisé (aucune classe sur <html>). */
+@media (prefers-color-scheme: light) {
+  :root:not(.dark):not(.light) {
+    --scheme: light;
+    --ok: #16794a;
+    --ko: #c2340f;
+    --bg: #f3f1ea;
+    --bg-subtle: #ece8de;
+    --bg-invert: #15141a;
+    --text-bold: #15141a;
+    --text-regular: #2c2b33;
+    --text-subtle: #6c6a73;
+    --text-invert: #fff;
+    --border-bold: #15141a;
+    --border-subtle: rgba(21, 20, 26, 0.12);
+    --button-bg: rgba(21, 20, 26, 0.08);
+    --glass-bg: rgba(243, 241, 234, 0.6);
+  }
 }
 
 /* ------------------------------------------------------------------ */

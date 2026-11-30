@@ -21,8 +21,12 @@ const burger = document.getElementById("burger");
 const menu = document.getElementById("menu");
 
 let menuOpen = false;
+// Thème de la section survolée : "light", "dark", ou "auto" (la section suit
+// le thème global : sections déjà refondues).
 let sectionTheme = nav?.classList.contains("dark") ? "dark" : "light";
 const inverse = (theme) => (theme === "dark" ? "light" : "dark");
+const readTheme = (section) => (["light", "dark"].includes(section.dataset.theme) ? section.dataset.theme : "auto");
+const resolve = (theme) => (theme === "auto" ? getTheme() : theme);
 
 function applyTheme(element, theme) {
   element.classList.toggle("dark", theme === "dark");
@@ -31,7 +35,7 @@ function applyTheme(element, theme) {
 
 /** Thème de la nav : celui du menu quand il est ouvert, sinon celui de la section survolée. */
 function syncNavTheme() {
-  if (nav) applyTheme(nav, menuOpen ? inverse(getTheme()) : sectionTheme);
+  if (nav) applyTheme(nav, menuOpen ? inverse(getTheme()) : resolve(sectionTheme));
 }
 
 /* ------------------------------------------------------------------ */
@@ -53,12 +57,12 @@ const under = themed.find((section) => {
   const rect = section.getBoundingClientRect();
   return rect.top <= 34 && rect.bottom > 34;
 });
-if (under) sectionTheme = under.dataset.theme === "dark" ? "dark" : "light";
+if (under) sectionTheme = readTheme(under);
 syncNavTheme();
 if (nav && themed.length && "IntersectionObserver" in window) {
   const observer = new IntersectionObserver((entries) => {
     for (const entry of entries) {
-      if (entry.isIntersecting) sectionTheme = entry.target.dataset.theme === "dark" ? "dark" : "light";
+      if (entry.isIntersecting) sectionTheme = readTheme(entry.target);
     }
     syncNavTheme();
   }, { rootMargin: "-30px 0px -95% 0px" });

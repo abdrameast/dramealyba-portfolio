@@ -17,6 +17,9 @@ import "./core/cursor.js";
   const $ = (s, c = document) => c.querySelector(s);
   const $$ = (s, c = document) => Array.from(c.querySelectorAll(s));
 
+  // JS actif : les composants qui n'ont de sens qu'avec JS (onglets) s'affichent.
+  document.documentElement.classList.add("js");
+
   /* ------------------------------------------------------------ */
   /*  Year                                                         */
   /* ------------------------------------------------------------ */
@@ -82,15 +85,17 @@ import "./core/cursor.js";
   /* ------------------------------------------------------------ */
   /*  Typed role effect                                            */
   /* ------------------------------------------------------------ */
+  // Le premier libellé est écrit dans le HTML (lisible sans JS) ; en mouvement
+  // réduit, il reste figé.
   const typed = $("#typed");
-  if (typed) {
+  if (typed && !reduced) {
     const words = [
       "Développeur full-stack",
       "Ingénieur logiciel en apprentissage",
       "Étudiant en BTS SIO",
       "Créateur de solutions numériques",
     ];
-    let wi = 0, ci = 0, deleting = false;
+    let wi = 0, ci = words[0].length, deleting = false;
     function type() {
       const word = words[wi];
       typed.textContent = word.slice(0, ci);
@@ -109,20 +114,65 @@ import "./core/cursor.js";
         setTimeout(type, 320);
       }
     }
-    type();
+    setTimeout(type, 1200);
+  }
+
+  /* ------------------------------------------------------------ */
+  /*  Hero : au survol (ou au focus) d'une pilule, l'aperçu du     */
+  /*  projet prend la scène. Desktop à pointeur fin uniquement.    */
+  /* ------------------------------------------------------------ */
+  const hero = $("#hero");
+  const pills = $$(".hero__pill[data-preview]");
+  const panels = $$("[data-preview-panel]");
+  const fine = window.matchMedia("(min-width: 1024px) and (hover: hover) and (pointer: fine)");
+  if (hero && pills.length && panels.length) {
+    const show = (pill) => {
+      if (!fine.matches) return;
+      hero.dataset.preview = pill.dataset.preview;
+      panels.forEach((p) => p.classList.toggle("is-active", p.dataset.previewPanel === pill.dataset.preview));
+      pills.forEach((p) => p.classList.toggle("is-active", p === pill));
+    };
+    const hide = () => {
+      delete hero.dataset.preview;
+      panels.forEach((p) => p.classList.remove("is-active"));
+      pills.forEach((p) => p.classList.remove("is-active"));
+    };
+    pills.forEach((pill) => {
+      pill.addEventListener("pointerenter", () => show(pill));
+      pill.addEventListener("focus", () => show(pill));
+    });
+    const list = $(".hero__pills");
+    list?.addEventListener("pointerleave", hide);
+    list?.addEventListener("focusout", (e) => { if (!list.contains(e.relatedTarget)) hide(); });
+    fine.addEventListener?.("change", hide);
   }
 
   /* ------------------------------------------------------------ */
   /*  Parcours tabs                                                */
   /* ------------------------------------------------------------ */
+  // Motif ARIA des onglets : aria-selected, tabindex itinérant, flèches,
+  // Début / Fin ; data-tab et data-timeline inchangés.
   const tabs = $$(".parcours__tab");
   const timelines = $$("[data-timeline]");
-  tabs.forEach((tab) => {
-    tab.addEventListener("click", () => {
-      const target = tab.dataset.tab;
-      tabs.forEach((t) => t.classList.toggle("active", t === tab));
-      timelines.forEach((tl) => tl.classList.toggle("active", tl.dataset.timeline === target));
-      if (hasGSAP && window.ScrollTrigger) ScrollTrigger.refresh();
+  function selectTab(tab, focus = false) {
+    const target = tab.dataset.tab;
+    tabs.forEach((t) => {
+      const on = t === tab;
+      t.classList.toggle("active", on);
+      t.setAttribute("aria-selected", String(on));
+      t.tabIndex = on ? 0 : -1;
+    });
+    timelines.forEach((tl) => tl.classList.toggle("active", tl.dataset.timeline === target));
+    if (focus) tab.focus();
+    if (hasGSAP && window.ScrollTrigger) ScrollTrigger.refresh();
+  }
+  tabs.forEach((tab, i) => {
+    tab.addEventListener("click", () => selectTab(tab));
+    tab.addEventListener("keydown", (e) => {
+      const next = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
+      if (next === undefined) return;
+      e.preventDefault();
+      selectTab(tabs[(next + tabs.length) % tabs.length], true);
     });
   });
 
@@ -134,7 +184,10 @@ import "./core/cursor.js";
   filters.forEach((f) => {
     f.addEventListener("click", () => {
       const val = f.dataset.filter;
-      filters.forEach((x) => x.classList.toggle("active", x === f));
+      filters.forEach((x) => {
+        x.classList.toggle("active", x === f);
+        x.setAttribute("aria-pressed", String(x === f));
+      });
       cards.forEach((card) => {
         const show = val === "all" || card.dataset.cat === val;
         card.classList.toggle("hide", !show);

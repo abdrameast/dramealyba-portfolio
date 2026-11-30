@@ -296,7 +296,9 @@ async function checkHome(browser, base, vp) {
     badge: (() => { const r = $(".hero__avail").getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; })(),
     cta: (() => { const r = $(".hero__actions .btn--primary").getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; })(),
     burger: shown($("#burger")), navCta: shown($(".nav__cta")), clock: shown($(".nav__clock")) ? $("[data-clock]").textContent : null,
-    navTheme: $("#nav").classList.contains("dark") ? "dark" : "light",
+    navTheme: $("#nav").classList.contains("dark") ? "dark" : "light", pageTheme: document.documentElement.classList.contains("light") ? "light" : "dark",
+    cv: { nav: shown($(".nav__cv")), hero: !!$(".hero__cv a[download]"), about: !!$(".about__cv"), card: $$(".cv-card a").length,
+      footer: !!$('#footer a[href$=".pdf"]'), menu: $$("#menu .menu__cv-btn").length },
     cursorHidden: getComputedStyle($(".cursor")).display === "none",
     msgs: $$(".form__msg").filter(shown).map((m) => m.className.replace("form__msg ", "") + "«" + m.textContent.trim().slice(0, 25) + "»"),
     inputFs: Math.min(...$$("#contact-form input, #contact-form textarea").map((i) => parseFloat(getComputedStyle(i).fontSize))),
@@ -315,7 +317,22 @@ async function checkHome(browser, base, vp) {
   if (vp.width >= 1024) expect(scope, "nav : « Me contacter » visible sur desktop", s0.navCta);
   if (vp.width >= 400) expect(scope, "nav : horloge de Paris", /^PAR \d{2}:\d{2}$/.test(s0.clock || ""), s0.clock || "absente");
   else expect(scope, "nav : horloge masquée sous 400 px", s0.clock === null);
-  expect(scope, "nav : thème de la section survolée (hero clair)", s0.navTheme === "light", s0.navTheme);
+  expect(scope, "nav : thème global sur les sections refondues (data-theme=auto)", s0.navTheme === s0.pageTheme, `${s0.navTheme} / page ${s0.pageTheme}`);
+  expect(scope, "CV : liens hero, À propos, carte Contact, pied de page et menu", s0.cv.hero && s0.cv.about && s0.cv.card === 2 && s0.cv.footer && s0.cv.menu === 2, JSON.stringify(s0.cv));
+  if (vp.width >= 1024) expect(scope, "CV : pilule dans la nav (desktop)", s0.cv.nav);
+  const pdf = await run(page, `const r = await fetch("assets/cv/cv-aly-ba-drame.pdf", { method: "HEAD" });
+    return { status: r.status, type: r.headers.get("content-type"), size: Number(r.headers.get("content-length")) };`);
+  expect(scope, "CV : PDF servi (application/pdf, moins de 1 Mo)", pdf.status === 200 && /application\/pdf/.test(pdf.type) && pdf.size > 1000 && pdf.size < 1e6,
+    `${pdf.status} ${pdf.type} ${pdf.size} o`);
+  if (!vp.touch) {
+    // Aperçu projet : le survol d'une pilule fait prendre la scène à l'aperçu, qui disparaît ensuite.
+    const pillBox = await run(page, `const r = $('.hero__pill[data-preview="erp"]').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 };`);
+    await page.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: pillBox.x, y: pillBox.y });
+    const pv = await run(page, `await wait(700); return { hero: $("#hero").dataset.preview, shown: shown($('[data-preview-panel="erp"]')) };`);
+    await page.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 20, y: vp.height - 20 });
+    const off = await run(page, `await wait(700); return !$("#hero").dataset.preview && !$$("[data-preview-panel]").some(shown);`);
+    expect(scope, "hero : aperçu projet au survol d'une pilule, puis retrait", pv.hero === "erp" && pv.shown && off, `aperçu ${pv.hero || "aucun"}`);
+  }
   if (vp.touch) expect(scope, "curseur masqué au toucher", s0.cursorHidden);
   else {
     // Curseur à états : apparition au premier mouvement, FOCUS sur un lien.
@@ -341,7 +358,7 @@ async function checkHome(browser, base, vp) {
     return { scrolled: $("#nav").classList.contains("scrolled"), width: Math.round(r.width), radius: parseFloat(getComputedStyle($(".nav__inner")).borderTopLeftRadius),
       theme: $("#nav").classList.contains("dark") ? "dark" : "light" };`);
   expect(scope, "nav : pilule de verre après 80 px", pill.scrolled && pill.radius > 100 && pill.width < vp.width, `largeur ${pill.width} px`);
-  expect(scope, "nav : thème sombre au-dessus d'une section sombre", pill.theme === "dark", pill.theme);
+  expect(scope, "nav : thème global au-dessus du bandeau (section refondue)", pill.theme === s0.pageTheme, pill.theme);
 
   // Bascule de thème (nav dès 768 px, menu en dessous), mémorisée
   const th = await run(page, `const before = document.documentElement.classList.contains("dark") ? "dark" : "light";
@@ -439,6 +456,9 @@ async function checkProject(browser, base, vp, file, { autoplay = false } = {}) 
   expect(scope, "nav commune : bouton Menu, thème sombre sur le héros", nav.burger && nav.theme === "dark", nav.theme);
   expect(scope, "retour aux projets : dans le menu (et dans la nav dès 768 px)", nav.back && (vp.width < 768 || nav.backNav));
   expect(scope, "menu : projet courant signalé (aria-current)", !!nav.current, nav.current || "aucun");
+  const sw = await run(page, `window.scrollTo({ top: $(".pd-main").getBoundingClientRect().top + scrollY + 40, behavior: "instant" }); await wait(800);
+    const t = $("#nav").classList.contains("dark") ? "dark" : "light"; window.scrollTo({ top: 0, behavior: "instant" }); await wait(300); return t;`);
+  expect(scope, "nav : thème clair au-dessus du contenu (section claire)", sw === "light", sw);
   await checkMenu(scope, page, vp);
   await tap(page, ".pd-thumb:nth-child(3)", vp);
   const g = await run(page, `const slides = $$(".pd-window__body img"), thumbs = $$(".pd-thumb");

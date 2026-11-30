@@ -325,7 +325,7 @@ test("chaque page partage l'habillage commun : nav, menu accessible, horloge, th
     assert.ok(byClass(list, "nav__theme").every((t) => t.tag === "button" && "aria-pressed" in t.attrs), `bascule de thème accessible sur ${name}`);
     assert.equal(byClass(list, "cursor").length, 2, `.cursor et .cursor--ring sur ${name}`);
     assert.match(html, /<noscript><link rel="stylesheet" href="assets\/css\/nojs\.css" \/><\/noscript>/, `repli sans JS sur ${name}`);
-    assert.ok(list.filter((t) => /^(light|dark)$/.test(t.attrs["data-theme"] || "") && !hasClass(t, "mt")).length >= 3, `sections thémées sur ${name}`);
+    assert.ok(list.filter((t) => /^(light|dark|auto)$/.test(t.attrs["data-theme"] || "") && !hasClass(t, "mt")).length >= 3, `sections thémées sur ${name}`);
     if (name !== PAGES.home) {
       assert.ok(byClass(list, "nav__back").some((t) => t.attrs.href === "index.html#projects"), `« ← Projets » dans la nav de ${name}`);
       assert.ok(list.some((t) => hasClass(t, "menu__pill") && "aria-current" in t.attrs), `projet courant signalé dans le menu de ${name}`);
@@ -341,6 +341,9 @@ test("chaque page charge les fondations (jetons, mouvement, Lenis partagé) dans
     assert.ok(at("assets/css/tokens.css") >= 0 && at("assets/css/tokens.css") < at("assets/css/portfolio.css"), `tokens.css avant portfolio.css sur ${name}`);
     assert.ok(at("assets/css/motion.css") > at("assets/css/portfolio.css"), `motion.css après les styles de composants sur ${name}`);
     if (at("assets/css/minitrack.css") >= 0) assert.ok(at("assets/css/motion.css") < at("assets/css/minitrack.css"), name);
+    // Design d'origine : uniquement sur les pages projets, juste après portfolio.css (jusqu'à la phase 6).
+    if (name === PAGES.home) assert.equal(at("assets/css/portfolio-legacy.css"), -1, "l'accueil ne charge plus le design d'origine");
+    else assert.equal(at("assets/css/portfolio-legacy.css"), at("assets/css/portfolio.css") + 1, `portfolio-legacy.css après portfolio.css sur ${name}`);
 
     // Les globales (gsap, Lenis) sont des scripts classiques en defer : ils doivent
     // précéder les modules qui les utilisent (même file d'exécution, ordre du document).
@@ -366,8 +369,7 @@ test("les imports des modules publiés pointent vers des fichiers présents dans
   }
 });
 
-test("le CV est publié et accessible depuis l'accueil et chaque page projet",
-  { todo: "Phase 5 : intégration du CV (spec 7.8)" }, async () => {
+test("le CV est publié et accessible depuis l'accueil et chaque page projet", async () => {
     await access(path.join(dist, CV));
     const links = (html) => tags(html).filter((t) => t.tag === "a" && t.attrs.href === CV);
     const home = links(await page(PAGES.home));
