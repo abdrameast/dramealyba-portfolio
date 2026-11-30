@@ -1,0 +1,122 @@
+/* =====================================================================
+   Aly-Ba Dramé — Jetons de la refonte (thèmes, typographie, grille, mouvement)
+   Base 16 px : 1rem = 16px. Ce fichier ne fixe JAMAIS html { font-size } :
+   minitrack.css dimensionne toute la démo en rem.
+
+   Transition : portfolio.css, chargé après ce fichier, garde ses anciens
+   jetons (--paper, --ink, --muted, --line…) et, pour les noms communs
+   (--gutter, --radius, --radius-lg, --accent-soft, --ease-out), sa valeur
+   l'emporte encore. Les composants passeront aux jetons ci-dessous au fil
+   de leur refonte ; aucun composant actuel ne les consomme encore.
+   ===================================================================== */
+
+:root {
+  /* Espacements (Metalab : 16px / 8px / 140px) */
+  --gutter: 1rem;
+  --gutter-xs: 0.5rem;
+  --vertical-gutter: 7.5rem;
+
+  /* Formes et cibles (2.75rem = 44px = cible tactile minimale) */
+  --radius: 0.5rem;
+  --radius-lg: 1rem;
+  --radius-pill: 100rem;
+  --btn-h-sm: 2rem;
+  --btn-h: 2.75rem;
+
+  /* Accent persimmon : signature personnelle */
+  --accent: #ff4a1c;
+  --accent-soft: rgba(255, 74, 28, 0.16);
+
+  /* Familles (chargées par Google Fonts) */
+  --font-display: "Fraunces", Georgia, "Times New Roman", serif;
+  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "Space Mono", ui-monospace, "SFMono-Regular", monospace;
+
+  /* Échelle typographique */
+  --fs-display: clamp(2.75rem, 7vw, 5.5rem);          /* 44 → 88 px */
+  --lh-display: 1.18;
+  --ls-display: -0.02em;
+  --fvs-display: "opsz" 144, "SOFT" 0, "WONK" 0;
+  --fw-display: 300;
+  --fs-phrase: clamp(1.75rem, 4vw, 3.5rem);           /* 28 → 56 px */
+  --lh-phrase: 1.21;
+  --fs-body: 1rem;                                    /* jamais < 16 px sur mobile */
+  --lh-body: 1.5;
+  --ls-body: -0.01em;
+  --fs-label: 0.875rem;                               /* 14 px */
+  --fs-label-sm: 0.75rem;                             /* 12 px */
+  --fs-mono: 0.75rem;
+
+  /* Mouvement (miroir de assets/js/core/motion.js) */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-snappy: cubic-bezier(0.75, 0, 0.15, 1);
+  --dur-micro: 0.2s;
+  --dur-row: 0.4s;
+  --dur-hover: 0.6s;
+  --dur-reveal: 0.8s;
+  --dur-image: 1.2s;
+  --dur-page: 1.5s;
+
+  /* Grille */
+  --grid-columns: 4;
+}
+
+@media (min-width: 1024px) {
+  :root {
+    --gutter: 1.5rem;                                 /* 24 px */
+    --vertical-gutter: 11.25rem;                      /* 180 px */
+    --btn-h-sm: 1.75rem;
+    --grid-columns: 12;
+  }
+}
+
+@media (max-width: 767.98px) {
+  :root { --vertical-gutter: 5.5rem; }
+}
+
+/* ------------------------------------------------------------------ */
+/*  Thèmes : sombre par défaut, clair en option                        */
+/*  Une classe .dark / .light posée sur une section re-thème son       */
+/*  sous-arbre. MiniTrack garde ses propres jetons --mt-* : aucun nom  */
+/*  de ce fichier ne commence par --mt-.                               */
+/*  color-scheme sera posé avec la bascule de thème (phase 4), pour    */
+/*  ne pas assombrir les contrôles natifs du design actuel.            */
+/* ------------------------------------------------------------------ */
+.dark,
+:root:not(.light) {
+  --bg: #000;
+  --bg-subtle: #171717;
+  --bg-invert: #fff;
+  --text-bold: #fff;
+  --text-regular: #cac5ca;
+  --text-subtle: #8d8a8f;                             /* AA sur noir pour du texte courant */
+  --text-invert: #000;
+  --border-bold: #fff;
+  --border-subtle: #313033;
+  --button-bg: rgba(185, 185, 185, 0.2);
+  --glass-bg: rgba(185, 185, 185, 0.4);
+}
+
+.light {
+  --bg: #f3f1ea;                                      /* papier chaud actuel */
+  --bg-subtle: #ece8de;
+  --bg-invert: #15141a;
+  --text-bold: #15141a;
+  --text-regular: #2c2b33;
+  --text-subtle: #6c6a73;
+  --text-invert: #fff;
+  --border-bold: #15141a;
+  --border-subtle: rgba(21, 20, 26, 0.12);
+  --button-bg: rgba(21, 20, 26, 0.08);
+  --glass-bg: rgba(243, 241, 234, 0.6);
+}
+
+/* ------------------------------------------------------------------ */
+/*  Grille : 4 colonnes sur mobile, 12 à partir de 1024 px             */
+/* ------------------------------------------------------------------ */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(var(--grid-columns), minmax(0, 1fr));
+  column-gap: var(--gutter);
+}

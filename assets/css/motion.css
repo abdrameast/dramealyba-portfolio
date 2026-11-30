@@ -1,0 +1,42 @@
+/* =====================================================================
+   Aly-Ba Dramé — Fondations du mouvement
+   Défilement fluide (Lenis), variables animables du MaskReveal,
+   réduction des animations. Les primitives (MaskReveal, montée des
+   textes) s'y ajoutent en phase 3, toujours sous html.anim.
+
+   Règle critique : aucune règle de ce fichier ne pose de transform,
+   clip-path, filter, perspective ou will-change persistant sur un
+   ancêtre de #minitrack-app (plein écran, modale et tiroir de la démo).
+   ===================================================================== */
+
+/* ------------------------------------------------------------------ */
+/*  Défilement fluide : Lenis 1.0.42 (instance partagée, core/lenis.js) */
+/* ------------------------------------------------------------------ */
+html.lenis,
+html.lenis body { height: auto; }
+.lenis.lenis-smooth { scroll-behavior: auto !important; }
+/* Zones à défilement interne (#minitrack-app, #menu…) : défilement natif. */
+.lenis.lenis-smooth [data-lenis-prevent] { overscroll-behavior: contain; }
+.lenis.lenis-stopped { overflow: hidden; }
+
+/* ------------------------------------------------------------------ */
+/*  MaskReveal : bords haut gauche / haut droit du polygone            */
+/*  Enregistrés pour être animables (bord incliné possible).           */
+/* ------------------------------------------------------------------ */
+@property --left-y {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 100%;
+}
+@property --right-y {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 100%;
+}
+
+/* ------------------------------------------------------------------ */
+/*  Réduction des animations : état final identique, sans mouvement    */
+/* ------------------------------------------------------------------ */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}
