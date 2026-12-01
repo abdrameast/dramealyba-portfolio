@@ -424,3 +424,34 @@ Le verre est refait sans bibliothèque. Une carte de déplacement, dessinée en 
 Le calque déborde de 24 px autour de la pilule pour lire le contenu voisin ; `clip-path` le recoupe ensuite en pilule. La carte n'est refaite qu'une fois la pilule stabilisée : la refaire à chaque image de la transition coûtait 70 à 90 ms par image sous Chrome. liquidGL est retiré du dépôt, du build et du manifeste.
 
 **Titres qui apparaissent d'un coup.** `gsap.ticker.lagSmoothing(0)` (réglage de Lenis) laisse GSAP rattraper tout le temps perdu après une pause du fil principal. Quand une photo de liquidGL tombait pendant la montée d'un titre, l'animation sautait à sa fin. Sans photo, plus de pause : sous Firefox, aucune image au-delà de 50 ms pendant tout le défilement de l'accueil, et chaque titre monte en 0,8 s.
+
+---
+
+## 15. Les « 20 signes d'un site fait par une IA » (1er décembre)
+
+Revue du site point par point, et ce qui a changé :
+
+1. **Flèches** : retirées des liens et boutons (« Me contacter », « Voir le projet », « LinkedIn », retours). Le bouton icône « remonter en haut » garde la sienne, c'est son seul libellé visible. Les « → » des textes sont devenus des phrases.
+2. **Petits points** : point orange après le nom, 210 points médians séparateurs, grille de fond de la démo et trois pastilles de fenêtre des maquettes retirés.
+3. **Surtitres** : « 01 À propos », « Introduction », « Architecture »… supprimés ; catégories des projets et badge d'alternance en texte courant, sous le titre.
+4. **Fond crème** : le thème clair passe du papier `#f3f1ea` au blanc.
+5. **Mot en italique** : plus de mot isolé en italique orange (« Dramé », « utiles », « d'utile », « tête », « Track »).
+6. **Étincelles** : icône « Projet phare » et séparateurs « ✦ » du ruban retirés.
+7. **Tout en cartes** : carte CV, cartes du menu, fonctionnalités et résultats des pages projets aplatis en simples filets.
+8. **« simple »** : « simplement », « simplifier », « simplifié » reformulés.
+9. **Sections numérotées** : numéros du menu, des sections, des compétences, des projets, des services et des défis retirés.
+10. **Rond vert** : pastille de disponibilité retirée partout (nav, menu, hero, démo, pied de page).
+11. **Halo flou** : halo bleu derrière la démo et dégradés radiaux des maquettes remplacés par des aplats.
+12. **Instrument Serif** : le site utilisait Fraunces, de la même famille. Titres en Helvetica Bold, sans fichier publié (voir plus bas).
+13. **Bordures à gauche** : aucune dans le site.
+14. **Trois blocs** : trois tuiles de chiffres des maquettes retirées, pied de page passé de trois colonnes à deux.
+15. **Pastilles** : projets à la une, menu, filtres, onglets, badge d'alternance, technologies et étapes de la démo en texte souligné ou en liste ; boutons à angles doux.
+16. **« vrai »** : « une vraie capacité », « pour de vrai » reformulés.
+17. **Chiffres inventés** : tuiles « −75 % », « < 200 ms », « 100 % », « 15+ », « 1 cmd », « 0 lib » et chiffres des maquettes retirés, pourcentages des barres de compétences masqués. Les faits vérifiables (trois rôles, MVC, DAO) restent dans le texte et les fiches.
+18. **Phrases de deux mots** : « Travaillons ensemble », « Projet phare », « Démo jouable », « Ma manière de travailler »… remplacées par des phrases complètes ; les énumérations de trois qualités ramenées à deux.
+19. **Apparition au défilement** : blocs, titres, médias, barres et manifeste visibles d'emblée, et l'onglet choisi du parcours s'affiche sans fondu. Restent l'entrée du hero au chargement, l'intro, les transitions entre pages et les survols.
+20. **Effet pixel** : aucun dans le site (le verre pixélisé avait déjà été corrigé).
+
+**Arbitrages**
+- **Police.** Le fichier fourni est l'Helvetica Bold d'Apple (© Apple, © Linotype), une police commerciale : la publier reviendrait à la redistribuer sans licence. Les titres passent donc par la pile système (Helvetica sur Mac et iPhone, Arial ailleurs). Pour l'Helvetica partout, il faut une licence web, ou un clone libre (TeX Gyre Heros, licence GUST) à intégrer.
+- **Barres de compétences.** `.bar__fill[data-pct]` est un point d'accroche à conserver : les barres restent, sans pourcentage affiché.
