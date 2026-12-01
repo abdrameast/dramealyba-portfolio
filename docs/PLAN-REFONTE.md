@@ -442,16 +442,18 @@ Revue du site point par point, et ce qui a changé :
 9. **Sections numérotées** : numéros du menu, des sections, des compétences, des projets, des services et des défis retirés.
 10. **Rond vert** : pastille de disponibilité retirée partout (nav, menu, hero, démo, pied de page).
 11. **Halo flou** : halo bleu derrière la démo et dégradés radiaux des maquettes remplacés par des aplats.
-12. **Instrument Serif** : le site utilisait Fraunces, de la même famille. Titres en Helvetica Bold, sans fichier publié (voir plus bas).
+12. **Instrument Serif** : le site utilisait Fraunces, de la même famille. Titres en TeX Gyre Heros Bold, clone libre d'Helvetica (voir plus bas).
 13. **Bordures à gauche** : aucune dans le site.
 14. **Trois blocs** : trois tuiles de chiffres des maquettes retirées, pied de page passé de trois colonnes à deux.
 15. **Pastilles** : projets à la une, menu, filtres, onglets, badge d'alternance, technologies et étapes de la démo en texte souligné ou en liste ; boutons à angles doux.
 16. **« vrai »** : « une vraie capacité », « pour de vrai » reformulés.
 17. **Chiffres inventés** : tuiles « −75 % », « < 200 ms », « 100 % », « 15+ », « 1 cmd », « 0 lib » et chiffres des maquettes retirés, pourcentages des barres de compétences masqués. Les faits vérifiables (trois rôles, MVC, DAO) restent dans le texte et les fiches.
 18. **Phrases de deux mots** : « Travaillons ensemble », « Projet phare », « Démo jouable », « Ma manière de travailler »… remplacées par des phrases complètes ; les énumérations de trois qualités ramenées à deux.
-19. **Apparition au défilement** : blocs, titres, médias, barres et manifeste visibles d'emblée, et l'onglet choisi du parcours s'affiche sans fondu. Restent l'entrée du hero au chargement, l'intro, les transitions entre pages et les survols.
+19. **Apparition au défilement** : retirée partout, puis rétablie sur l'accueil à ta demande (blocs, titres, médias, barres, manifeste). Les pages projets n'en ont plus, et l'onglet choisi du parcours s'affiche sans fondu. Restent l'entrée du hero au chargement, l'intro, les transitions entre pages et les survols.
 20. **Effet pixel** : aucun dans le site (le verre pixélisé avait déjà été corrigé).
 
 **Arbitrages**
-- **Police.** Le fichier fourni est l'Helvetica Bold d'Apple (© Apple, © Linotype), une police commerciale : la publier reviendrait à la redistribuer sans licence. Les titres passent donc par la pile système (Helvetica sur Mac et iPhone, Arial ailleurs). Pour l'Helvetica partout, il faut une licence web, ou un clone libre (TeX Gyre Heros, licence GUST) à intégrer.
+- **Police.** Le fichier fourni est l'Helvetica Bold d'Apple (© Apple, © Linotype), une police commerciale : la publier reviendrait à la redistribuer sans licence. Les titres utilisent TeX Gyre Heros Bold 2.004, téléchargé depuis CTAN (licence GUST, dérivée de la LPPL) et emballé en WOFF2 sans toucher aux tables : 52 Ko au lieu de 135, rendu identique à l'OTF sous Chrome et Firefox. Licence, provenance et empreinte de l'OTF sont dans `assets/vendor/tex-gyre-heros-2.004/`.
 - **Barres de compétences.** `.bar__fill[data-pct]` est un point d'accroche à conserver : les barres restent, sans pourcentage affiché.
+
+**Bannière SysTrack.** L'image fournie (logo et accroche « ERP, pilotage, performance ») remplace les quatre visuels où le logo « ST » était seul sur fond bleu : le projet phare et l'aperçu au survol de l'accueil, le visuel héros de la page SysTrack, la carte « Projet suivant » de la page Borne. Son cadre blanc et ses coins arrondis sont retirés, et elle est déclinée en WebP sur trois largeurs (480, 960 et 1600 px, de 5 à 18 Ko), cadrée au centre.

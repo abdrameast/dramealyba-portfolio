@@ -17,7 +17,7 @@ Bilans au moment de la rédaction :
 |---|---|---|
 | ✅ | `npm test` vert, nouveaux tests compris ; `npm run build` passe ; `dist/` contient exactement les 5 pages | 30 tests (6 de sécurité, 24 de caractérisation) ; `robots.txt`, `sitemap.xml`, `favicon.ico` et `site.webmanifest` publiés en plus, sans page HTML supplémentaire. |
 | ✅ | CSP inchangée ; aucun script inline, aucun `on*=`, aucune ressource externe hors Google Fonts | `vercel.json` intact. Un seul script non différé, externe et local : `core/intro-gate.js` (accueil, moins de 2 Ko, testé). |
-| ✅ | SHA-256 vendorisés intacts | Bibliothèques d'origine intactes. liquidGL, ajouté puis retiré (verre liquide refait en filtre SVG), n'est plus au manifeste. |
+| ✅ | SHA-256 vendorisés intacts | Bibliothèques d'origine intactes. liquidGL, ajouté puis retiré (verre liquide refait en filtre SVG), n'est plus au manifeste. TeX Gyre Heros Bold (titres) ajouté avec son empreinte. |
 | ✅ | `preloader` et `importmap` absents de `index.html` | Test de sécurité d'origine. |
 
 ## Fonctionnel (desktop et mobile)
