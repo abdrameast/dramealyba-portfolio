@@ -262,10 +262,12 @@ html.intro-play .hero__canvas { animation: intro-canvas 0.75s var(--intro-ease) 
 @keyframes intro-open {
   to { scale: var(--intro-open-scale); border-radius: 0; }
 }
-/* -21 % de la largeur du canvas ramène son centre (63 à 65 % du hero) au centre
-   de l'écran ; à 0,5, le nœud tient en entier dans la fenêtre. */
+/* Le décalage ramène le centre du canvas au centre de l'écran : -21 % de sa largeur
+   de 768 à 1023 px (centre à 65 % du hero), -11,3 % au-delà (centre à 57 %).
+   À 0,5, le logo tient en entier dans la fenêtre. */
+@media (min-width: 1024px) { html.intro-play { --intro-canvas-x: -11.3%; } }
 @keyframes intro-canvas {
-  from { translate: -21% 0; scale: 0.5; }
+  from { translate: var(--intro-canvas-x, -21%) 0; scale: 0.5; }
   to { translate: 0 0; scale: 1; }
 }
 @keyframes intro-veil {

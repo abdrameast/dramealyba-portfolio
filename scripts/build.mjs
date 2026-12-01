@@ -22,7 +22,7 @@ const publicPaths = [
   "assets/css/tokens.css", "assets/css/motion.css", "assets/css/nojs.css",
   "assets/css/portfolio.css", "assets/css/portfolio-details.css", "assets/css/minitrack.css",
   "assets/js/core",
-  "assets/js/portfolio.js", "assets/js/hero3d.js", "assets/js/portfolio-details.js",
+  "assets/js/portfolio.js", "assets/js/hero3d.js", "assets/js/logo-ad.js", "assets/js/portfolio-details.js",
   "assets/js/minitrack.js", "assets/js/csv.js",
   "assets/cv/cv-aly-ba-drame.pdf",
   "assets/vendor/bootstrap-icons/bootstrap-icons.min.css",

@@ -1,14 +1,17 @@
 /* =====================================================================
    Aly-Ba Dramé · Hero 3D
-   Nœud torique éditorial (Three.js), ré-éclairé selon le thème :
-   - sombre : matière noire brillante, liseré persimmon ;
-   - clair : persimmon d'origine, éclairage studio doux.
-   Se dégrade sans bruit : pas de WebGL, erreur → repli CSS (.failed,
-   body.no-webgl) ; mouvement réduit → pose fixe ; qualité allégée sur
-   mobile ; boucle arrêtée hors écran et quand l'onglet est masqué.
+   Le monogramme « AD » (assets/js/logo-ad.js) extrudé en métal chromé,
+   éclairé par un studio généré dans Three.js (PMREM, aucun fichier HDR) :
+   - sombre : chrome argent, liseré persimmon ;
+   - clair : chrome plus soutenu, lisible sur le papier.
+   Il se balance doucement (jamais retourné : le logo reste lisible) et suit
+   le pointeur. Se dégrade sans bruit : pas de WebGL, erreur → repli CSS
+   (.failed, body.no-webgl) ; mouvement réduit → pose fixe ; qualité allégée
+   sur mobile ; boucle arrêtée hors écran et quand l'onglet est masqué.
    ===================================================================== */
 import * as THREE from "../vendor/three-0.160.0/three.module.js";
 import { onThemeChange } from "./core/theme.js";
+import { LOGO_AD } from "./logo-ad.js";
 
 const canvas = document.getElementById("hero-canvas");
 const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -21,64 +24,105 @@ function fail() {
 
 const LOOKS = {
   dark: {
-    knot: { color: "#0d0d10", roughness: 0.2, metalness: 0.65, clearcoat: 1, clearcoatRoughness: 0.08, sheen: 0 },
+    metal: { color: "#eceef4", roughness: 0.14, envMapIntensity: 1.1 },
     halo: { color: "#ffffff", opacity: 0.05 },
-    hemi: [0x6f6f78, 0x050505, 0.6],
-    key: [0xffffff, 1.6],
-    rim: [0xff4a1c, 120],
-    fill: [0xff7a4d, 18]
+    key: [0xffffff, 1.4],
+    rim: [0xff4a1c, 40],
+    fill: [0x9fb4ff, 12]
   },
   light: {
-    knot: { color: "#ff4a1c", roughness: 0.28, metalness: 0.12, clearcoat: 1, clearcoatRoughness: 0.25, sheen: 0.6 },
+    metal: { color: "#c9ccd6", roughness: 0.16, envMapIntensity: 0.95 },
     halo: { color: "#15141a", opacity: 0.06 },
-    hemi: [0xfff6ef, 0xdcd6c8, 1.1],
-    key: [0xffffff, 2.2],
-    rim: [0xffffff, 22],
-    fill: [0xffb59a, 30]
+    key: [0xffffff, 1.8],
+    rim: [0xff7a4d, 26],
+    fill: [0xffffff, 10]
   }
 };
+
+/** Studio de reflets : pièce sombre, bandeaux lumineux (blancs, un chaud, un froid). */
+function studio(renderer) {
+  const env = new THREE.Scene();
+  const room = new THREE.MeshBasicMaterial({ side: THREE.BackSide });
+  room.color.setRGB(0.32, 0.33, 0.38);                  // pièce gris clair bleuté : faces argentées
+  env.add(new THREE.Mesh(new THREE.BoxGeometry(12, 12, 12), room));
+  const panel = (rgb, w, h, x, y, z) => {
+    const material = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
+    material.color.setRGB(...rgb);
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), material);
+    mesh.position.set(x, y, z);
+    mesh.lookAt(0, 0, 0);
+    env.add(mesh);
+  };
+  panel([6, 6, 6], 8, 1.6, 0, 5.5, 2.5);        // boîte à lumière haute
+  panel([4, 4, 4.2], 1.8, 8, -5.5, 0.5, 1.5);    // bandeau gauche
+  panel([4, 2.8, 2.6], 1.8, 8, 5.5, 0, -0.5);    // bandeau droit, chaud (reflets rosés)
+  panel([1.6, 1.9, 2.8], 8, 1.6, 0, -5.5, 3);    // rebond bas, froid
+  panel([1.5, 1.52, 1.62], 9, 7, 0, 0.5, 5.8);   // grand panneau de face, doux
+  panel([0.06, 0.06, 0.08], 9, 2.2, 0, -1.6, 5.7); // bande sombre : le contraste qui dessine le chrome
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const texture = pmrem.fromScene(env, 0.035).texture;
+  pmrem.dispose();
+  return texture;
+}
+
+/** Monogramme extrudé : une pièce par aplat du logo, biseau rentrant (rainures gardées). */
+function monogram() {
+  const shapes = LOGO_AD.map(({ outer, holes }) => {
+    const shape = new THREE.Shape(outer.map(([x, y]) => new THREE.Vector2(x, y)));
+    for (const hole of holes) shape.holes.push(new THREE.Path(hole.map(([x, y]) => new THREE.Vector2(x, y))));
+    return shape;
+  });
+  const geometry = new THREE.ExtrudeGeometry(shapes, {
+    depth: 0.34,
+    bevelEnabled: true,
+    bevelThickness: 0.035,
+    bevelSize: 0.013,
+    bevelOffset: -0.013,                                 // les flancs restent sur le contour du logo
+    bevelSegments: isMobile ? 2 : 4
+  });
+  geometry.center();
+  geometry.computeVertexNormals();
+  return geometry;
+}
 
 if (canvas) {
   try {
     const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: !isMobile, powerPreference: "high-performance" });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobile ? 1.5 : 2));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.05;
 
     const scene = new THREE.Scene();
+    scene.environment = studio(renderer);
     const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100);
     camera.position.set(0, 0, 6);
 
-    const mat = new THREE.MeshPhysicalMaterial({ sheenColor: new THREE.Color("#ffd9c9") });
-    const knot = new THREE.Mesh(new THREE.TorusKnotGeometry(1.15, 0.36, isMobile ? 140 : 260, isMobile ? 24 : 40, 2, 3), mat);
-    scene.add(knot);
+    const mat = new THREE.MeshPhysicalMaterial({ metalness: 1, clearcoat: 0.35, clearcoatRoughness: 0.12 });
+    const logo = new THREE.Mesh(monogram(), mat);
+    scene.add(logo);
 
     const haloMat = new THREE.MeshBasicMaterial({ wireframe: true, transparent: true });
     const halo = new THREE.Mesh(new THREE.IcosahedronGeometry(2.4, 1), haloMat);
     scene.add(halo);
 
-    const hemi = new THREE.HemisphereLight();
     const key = new THREE.DirectionalLight();
-    key.position.set(4, 5, 5);
+    key.position.set(3, 4, 5);
     const rim = new THREE.PointLight(0xffffff, 1, 30);
-    rim.position.set(-3, 3, -4);
+    rim.position.set(-3, 2.5, -3);
     const fill = new THREE.PointLight(0xffffff, 1, 30);
-    fill.position.set(-4, -2, 3);
-    scene.add(hemi, key, rim, fill);
+    fill.position.set(3.5, -2, 3);
+    scene.add(key, rim, fill);
 
     let frame = 0;
     const renderOnce = () => renderer.render(scene, camera);
 
     function applyLook(theme) {
       const look = LOOKS[theme] || LOOKS.dark;
-      mat.color.set(look.knot.color);
-      Object.assign(mat, {
-        roughness: look.knot.roughness, metalness: look.knot.metalness, clearcoat: look.knot.clearcoat,
-        clearcoatRoughness: look.knot.clearcoatRoughness, sheen: look.knot.sheen
-      });
+      mat.color.set(look.metal.color);
+      mat.roughness = look.metal.roughness;
+      mat.envMapIntensity = look.metal.envMapIntensity;
       haloMat.color.set(look.halo.color);
       haloMat.opacity = look.halo.opacity;
-      hemi.color.setHex(look.hemi[0]);
-      hemi.groundColor.setHex(look.hemi[1]);
-      hemi.intensity = look.hemi[2];
       key.color.setHex(look.key[0]);
       key.intensity = look.key[1];
       rim.color.setHex(look.rim[0]);
@@ -88,7 +132,9 @@ if (canvas) {
       if (!frame) renderOnce();
     }
 
+    const wide = window.matchMedia("(min-width: 1024px)");
     function resize() {
+      logo.scale.setScalar(wide.matches ? 0.82 : 1);
       const w = canvas.clientWidth || canvas.offsetWidth || 1;
       const h = canvas.clientHeight || canvas.offsetHeight || 1;
       renderer.setSize(w, h, false);
@@ -96,6 +142,7 @@ if (canvas) {
       camera.updateProjectionMatrix();
       if (!frame) renderOnce();
     }
+    wide.addEventListener("change", resize);
     if (window.ResizeObserver) new ResizeObserver(resize).observe(canvas);
     else window.addEventListener("resize", resize);
     resize();
@@ -116,9 +163,10 @@ if (canvas) {
       const t = clock.getElapsedTime();
       current.x += (target.x - current.x) * 0.05;
       current.y += (target.y - current.y) * 0.05;
-      knot.rotation.x = t * 0.18 + current.y * 0.4;
-      knot.rotation.y = t * 0.26 + current.x * 0.5;
-      knot.position.y = Math.sin(t * 0.8) * 0.12;
+      // Balancement : ± 26° autour de l'axe vertical, léger tangage, flottement.
+      logo.rotation.y = Math.sin(t * 0.45) * 0.45 + current.x * 0.35;
+      logo.rotation.x = Math.sin(t * 0.32) * 0.1 + current.y * 0.22;
+      logo.position.y = Math.sin(t * 0.8) * 0.08;
       halo.rotation.x = -t * 0.05;
       halo.rotation.y = t * 0.07;
       camera.position.x += (current.x * 0.4 - camera.position.x) * 0.04;
@@ -142,7 +190,7 @@ if (canvas) {
 
     onThemeChange(applyLook);
     if (reduced) {
-      knot.rotation.set(0.5, 0.8, 0);
+      logo.rotation.set(0.08, -0.32, 0);
       renderOnce();
     } else {
       sync();
