@@ -54,7 +54,7 @@ Les alias seront retirés en phase 9, sauf `--line`.
 |---|---|---|---|
 | `--paper` | `#f3f1ea` | `--bg` | `#000` / `#f3f1ea` |
 | `--paper-2` | `#ece8de` | `--bg-subtle` | `#171717` / `#ece8de` |
-| `--card`, `--card-2` | `#fbfaf6`, `#fff` | `--bg-subtle` (cartes) | — |
+| `--card`, `--card-2` | `#fbfaf6`, `#fff` | `--bg-subtle` (cartes) | – |
 | `--ink` | `#15141a` | `--text-bold` (et `--bg-invert` en clair) | `#fff` / `#15141a` |
 | `--ink-2` | `#2c2b33` | `--text-regular` | `#cac5ca` / `#2c2b33` |
 | `--muted` | `#6c6a73` | `--text-subtle` | `#8d8a8f` / `#6c6a73` |
@@ -63,10 +63,10 @@ Les alias seront retirés en phase 9, sauf `--line`.
 | `--accent`, `--accent-2`, `--accent-soft` | `#ff4a1c`… | `--accent`, `--accent-soft` | conservés |
 | `--gutter` | `clamp(20px, 5vw, 64px)` | `--gutter` | `1rem` → `1.5rem` à partir de 1024 px |
 | `--radius`, `--radius-lg` | `18px`, `28px` | `--radius`, `--radius-lg` | `.5rem`, `1rem` |
-| `--container` | `1240px` | grille 12 colonnes (4 sur mobile) | — |
-| `--ease`, `--ease-out` | `cubic-bezier(.22,1,.36,1)`, `(.16,1,.3,1)` | `--ease-out`, `--ease-in-out`, `--ease-snappy` | — |
-| `--nav-h` | `76px` | `--nav-h` (pilule de `3rem` sur mobile) | — |
-| *(nouveau)* | — | `--btn-h` `2.75rem` (44 px), `--vertical-gutter` | — |
+| `--container` | `1240px` | grille 12 colonnes (4 sur mobile) | – |
+| `--ease`, `--ease-out` | `cubic-bezier(.22,1,.36,1)`, `(.16,1,.3,1)` | `--ease-out`, `--ease-in-out`, `--ease-snappy` | – |
+| `--nav-h` | `76px` | `--nav-h` (pilule de `3rem` sur mobile) | – |
+| *(nouveau)* | – | `--btn-h` `2.75rem` (44 px), `--vertical-gutter` | – |
 
 ### 2.2 Fichiers et chargement
 
@@ -119,11 +119,11 @@ Partout ailleurs, `[data-reveal]` passe à la nouvelle implémentation. Les vari
 |---|---|---|---|
 | **Nav** `#nav.nav` : barre fixe, `.nav__links` (6 ancres), « Me contacter », `.scrolled` à 40 px | `#nav`, `.nav.scrolled`, `#burger`, la logique du lien actif | En haut : barre transparente avec la pilule « Menu » à gauche, « Aly-Ba Dramé. » au centre, et à droite l'horloge `PAR 18:46` (Space Mono) avec un point vert « Disponible », la bascule de thème et l'icône contact. Au-delà d'environ **80 px**, elle se contracte en **pilule** centrée (52 vw, `border-radius: 100rem`, `rgba(185,185,185,.4)` + `backdrop-filter: blur(20px)` avec préfixe `-webkit-`), en 0,6 s `power3.out`. Les liens d'ancrage passent dans le menu. « Me contacter » et la pilule **CV** restent visibles. La nav se re-thème selon la section survolée (`data-theme` + IntersectionObserver). | Pilule pleine largeur moins les gouttières, hauteur 48 px : Menu, nom, contact. Horloge masquée sous 400 px. Zones sûres : `env(safe-area-inset-top)`. |
 | **Burger** `#burger` : icône remplacée par `innerHTML` | `#burger` (id et rôle) | Devient la pilule « Menu ». Le libellé passe de « Menu » à « Fermer » par deux `span` empilés, sans `innerHTML`. `aria-expanded` et `aria-controls="menu"` (**A7**). | Cible ≥ 44 px. |
-| **Menu** `#menu.menu` : panneau qui glisse du haut, liens 01–07, coordonnées | `#menu`, `.open`, les 7 liens numérotés, l'arrêt de Lenis | **Overlay en thème inversé** : le visuel du hero rétrécit en « fenêtre » arrondie (30 vw). Colonne gauche : liens en Fraunces 300 avec leurs numéros, puis les pilules projets. Colonne droite : cartes « SysTrack — démo jouable », **« CV »** (Voir / Télécharger) et « LinkedIn ». Entrée des colonnes depuis les bords, décalage 0,08 s. Fermeture par le bouton, par **Échap** ou par un lien. **Focus piégé** puis rendu au burger. `data-lenis-prevent`. | Plein écran en `100dvh`, défilable sous 700 px de haut. Carte CV en tête des liens secondaires. Verrouillage du fond (`lenis.stop()` + `overflow: hidden`). |
+| **Menu** `#menu.menu` : panneau qui glisse du haut, liens 01–07, coordonnées | `#menu`, `.open`, les 7 liens numérotés, l'arrêt de Lenis | **Overlay en thème inversé** : le visuel du hero rétrécit en « fenêtre » arrondie (30 vw). Colonne gauche : liens en Fraunces 300 avec leurs numéros, puis les pilules projets. Colonne droite : cartes « SysTrack, démo jouable », **« CV »** (Voir / Télécharger) et « LinkedIn ». Entrée des colonnes depuis les bords, décalage 0,08 s. Fermeture par le bouton, par **Échap** ou par un lien. **Focus piégé** puis rendu au burger. `data-lenis-prevent`. | Plein écran en `100dvh`, défilable sous 700 px de haut. Carte CV en tête des liens secondaires. Verrouillage du fond (`lenis.stop()` + `overflow: hidden`). |
 | **Curseur** `.cursor`, `.cursor--ring`, `body.cursor-hover` | Les deux éléments, l'interpolation à 0,18, le masquage au toucher | Anneau de 96 px avec états `data-state` : `DEFAULT`, `FOCUS` (accent), `TEXT` (« Voir », « Ouvrir », « Tester »), `VIDEO`, `DRAG`. **Masqué au-dessus de `#minitrack-app`** (curseur natif). Le focus clavier reste toujours visible. | Absent. |
 | **Barre de progression** `.scroll-progress` | Conservée | Restylée : filet fin couleur d'accent. | Identique. |
 | **Retour en haut** `#scroll-top` | `#scroll-top`, `.show` | Pilule de verre, cible de 48 px. | `bottom: calc(1rem + env(safe-area-inset-bottom))`. |
-| **Thème** *(nouveau)* | — | Bascule dans la nav ; `localStorage` dans un `try/catch` ; `prefers-color-scheme` comme valeur initiale ; classe posée tôt sur `<html>` par un **script externe** (pas d'inline, CSP oblige). | Identique. |
+| **Thème** *(nouveau)* | – | Bascule dans la nav ; `localStorage` dans un `try/catch` ; `prefers-color-scheme` comme valeur initiale ; classe posée tôt sur `<html>` par un **script externe** (pas d'inline, CSP oblige). | Identique. |
 | **Pages projets** : nav sans burger ni menu sous 760 px (**A8**) | `#nav`, « ← Projets » | **Même nav et même menu que l'accueil**, avec le bouton retour « ← Projets » et la pilule CV. | Menu complet accessible (corrige A8). |
 
 **Livré en phase 4** (`core/nav.js`, `core/theme.js`, `core/cursor.js`, `nojs.css`, CSS d'habillage dans `portfolio.css`) :
@@ -136,7 +136,7 @@ Partout ailleurs, `[data-reveal]` passe à la nouvelle implémentation. Les vari
 - **Thème par section** : la nav prend le thème de la section qu'elle survole (`main > [data-theme]`, `footer[data-theme]`, IntersectionObserver sur une bande de quelques pixels). Un calcul synchrone au chargement évite tout flash.
 - **Menu (5 pages, A8 corrigée)** :
   - thème inversé ; liens 01–07 en Fraunces 300 ; pilules projets, le projet courant portant `aria-current` ;
-  - cartes « SysTrack — démo jouable » et LinkedIn ; coordonnées ; « Retour aux projets » sur les pages projets ;
+  - cartes « SysTrack, démo jouable » et LinkedIn ; coordonnées ; « Retour aux projets » sur les pages projets ;
   - desktop en 3 colonnes (liens | fenêtre 30 vw | cartes), qui glissent depuis les bords avec un décalage de 0,08 s ;
   - mobile en une colonne `100dvh`, défilable, toutes les cibles à 44 px minimum.
 - **Accessibilité du menu (A7 corrigée)** : `aria-expanded` et `aria-label` tenus à jour ; focus placé sur le premier lien puis piégé (Tab, Maj+Tab) ; fermeture par Échap, par le bouton ou par un lien, avec retour du focus au bouton ; reste de la page `inert` ; défilement verrouillé (Lenis arrêté, `html.menu-open`).
@@ -157,15 +157,15 @@ Partout ailleurs, `[data-reveal]` passe à la nouvelle implémentation. Les vari
 | Section actuelle (captures `index-1440*`, `index-390*`) | Conservé | Refonte desktop | Refonte mobile |
 |---|---|---|---|
 | **Hero** : canvas 3D à droite, badge, titre sur 2 lignes, `#typed`, description, 2 CTA, LinkedIn et e-mail | `#hero-canvas`, `.hero__fallback`, `.failed`, `body.no-webgl`, `#typed` + `.caret`, `[data-hero]`, les 2 CTA | **Scène plein écran** en `100svh`. Nœud torique **conservé et ré-éclairé** pour le sombre : matière noire brillante, liseré persimmon. Titre Fraunces géant sur deux lignes indentées (« Aly-Ba / ⇥ Dramé »). Badge « En recherche active d'alternance · Rentrée 2026 » en haut. Machine à écrire avec **le premier libellé écrit dans le HTML** (**A9**) et figée en mouvement réduit (**A10**). **Liste verticale de pilules projets** (SysTrack, Askills, AutoManage ERP, Borne C#, Pylote). Lien « Télécharger mon CV » à côté des CTA. Le nœud ne passe plus sous le texte ni sous la nav (**A16**). | Titre en `clamp(2.75rem, 13vw, 4rem)`. Badge et CTA visibles sans défiler à 390 × 844 (c'est le cas aujourd'hui, à garder). CTA en pleine largeur, lien CV dessous. 3D en qualité réduite, en pause hors écran et sur `visibilitychange` (**A13**). |
-| *(nouveau)* **Aperçu projet** | — | Survoler une pilule fait **prendre la scène** à l'aperçu : fond plein cadre, vignette flottante, titre serif, description courte, type. **Trois mises en page** qui alternent. Le clic ouvre la page projet (transition 6.4). SysTrack porte une pastille « Démo jouable » vers `#minitrack`. | **Liste à défilement aimanté** : la pilule centrale pilote l'aperçu (IntersectionObserver, `rootMargin: "-50% 0px -50% 0px"`), un toucher ouvre le projet. Repli acceptable : cartes empilées, visuel et titre toujours visibles. |
+| *(nouveau)* **Aperçu projet** | – | Survoler une pilule fait **prendre la scène** à l'aperçu : fond plein cadre, vignette flottante, titre serif, description courte, type. **Trois mises en page** qui alternent. Le clic ouvre la page projet (transition 6.4). SysTrack porte une pastille « Démo jouable » vers `#minitrack`. | **Liste à défilement aimanté** : la pilule centrale pilote l'aperçu (IntersectionObserver, `rootMargin: "-50% 0px -50% 0px"`), un toucher ouvre le projet. Repli acceptable : cartes empilées, visuel et titre toujours visibles. |
 | **Bandeau défilant** `.marquee` | Le DOM et `aria-hidden` | Space Mono, `--text-subtle`, vitesse réduite. | Identique. |
 | **Manifeste** `#manifesto-text` | Le découpage `.w` / `.lit`, `.accent` | Fraunces 300 géant ; allumage mot à mot (`scrub`). | **Sans épinglage** (empilement simple). |
 | **À propos** : photo à gauche, faits en grille de cartes, puces | `[data-reveal]`, le contenu | Titre avec **portrait inséré entre les mots** ; faits en **grille de lignes fines** ; qualités en pilules ; bouton **« Voir mon CV »** sous les faits. Démonstration des primitives (phase 3). | Une colonne ; portrait réduit ; bouton CV pleine largeur. |
 | **Compétences** : 4 cartes de catégories + 6 barres | `.bar__fill[data-pct]` | Catégories en **lignes au survol** (logique d'index) ; barres en filet fin, avec le pourcentage en mono. **Barres remplies par défaut** sans JS (**A9**). | Lignes toujours dépliées, rien au survol. |
 | **Parcours** : onglets + frise | `.parcours__tab[data-tab]`, `[data-timeline]`, `role="tablist"`, `ScrollTrigger.refresh()` | Onglets en **pilules** avec le motif ARIA complet (`role="tab"`, `aria-selected`, `aria-controls`, flèches) (**A11**). Frise en lignes fines : date en mono, titre en serif. | Pilules de 44 px (**A6**). |
 | **Projets** : carte phare SysTrack + 4 cartes en grille, filtres | `.proj__filter[data-filter]`, `.proj-card[data-cat]`, `.hide`, `#minitrack` | Carte **« Projet phare » SysTrack plein cadre**, révélée au MaskReveal. Les autres projets en **lignes façon index** : logo, description, livrables, vignette révélée au survol, « Voir le projet ». Filtres conservés. **Réagencement animé sans Flip** (transition CSS), pour éviter un nouveau fichier vendorisé. | Vignettes visibles d'office ; filtres de 44 px. |
-| **Services** : 4 cartes numérotées | — | Lignes au survol, numéros 01–04 en mono. | Lignes dépliées. |
-| **Contact** : texte, coordonnées, formulaire | **Formulaire intact** : `#contact-form`, `action`, `method`, les 4 `name`, `required`, `#contact-privacy`, `.form__msg.*`, `button[type=submit]` | Grand appel à l'action en serif (« Travaillons ensemble —— »). **Carte CV complète** à côté des coordonnées. Seuls les styles du formulaire changent : champs à 16 px minimum (**A5**), focus visible, messages masqués par défaut (**A2**), `role="status"` / `aria-live="polite"` en plus (**A11**). | Carte CV au-dessus du formulaire ; champs empilés ; `autocomplete` (`name`, `email`) et `inputmode="email"` ; bouton pleine largeur ; message visible sans défiler. |
+| **Services** : 4 cartes numérotées | – | Lignes au survol, numéros 01–04 en mono. | Lignes dépliées. |
+| **Contact** : texte, coordonnées, formulaire | **Formulaire intact** : `#contact-form`, `action`, `method`, les 4 `name`, `required`, `#contact-privacy`, `.form__msg.*`, `button[type=submit]` | Grand appel à l'action en serif (« Travaillons ensemble » suivi d'un filet). **Carte CV complète** à côté des coordonnées. Seuls les styles du formulaire changent : champs à 16 px minimum (**A5**), focus visible, messages masqués par défaut (**A2**), `role="status"` / `aria-live="polite"` en plus (**A11**). | Carte CV au-dessus du formulaire ; champs empilés ; `autocomplete` (`name`, `email`) et `inputmode="email"` ; bouton pleine largeur ; message visible sans défiler. |
 | **Footer** : grande phrase, 3 colonnes, année | `#year`, les liens | « Créons quelque chose d'utile. » en Fraunces géant ; horloge ; lien **« CV (PDF) »** dans la colonne Contact ; retour en haut. Année écrite dans le HTML (le JS la met à jour). | Colonnes empilées. |
 
 **Validation** : un envoi Formspree **réel** avec JS et un sans JS (à faire par toi ou avec ton accord, puisque ça t'envoie un e-mail).
@@ -185,7 +185,7 @@ Partout ailleurs, `[data-reveal]` passe à la nouvelle implémentation. Les vari
   - compétences en lignes, barres en filet fin remplies d'office sans JS (A9) ;
   - Parcours : onglets en pilules au motif ARIA complet (A11) ; frise en lignes, date en mono ;
   - projets : carte phare SysTrack (MaskReveal `card`), autres projets en lignes d'index avec vignette révélée au survol (MaskReveal `row`, visible d'office au toucher), filtres avec `aria-pressed` ;
-  - services en lignes ; grand appel « Travaillons ensemble —— » ; carte CV complète ;
+  - services en lignes ; grand appel « Travaillons ensemble » suivi d'un filet ; carte CV complète ;
   - formulaire **intact** (mêmes `action`, `method`, champs et messages), champs à 16 px (A5), `autocomplete`, `inputmode`, messages dans une zone `role="status"` / `aria-live` (A11) ;
   - pied de page « Créons quelque chose d'utile. » avec horloge, lien CV et retour en haut ; année écrite dans le HTML (A9).
 - **CV** (section 9) : fichier publié, 8 liens sur l'accueil, 4 sur chaque page projet (pilule de nav, carte du menu avec Voir / Télécharger, pied de page). Le test du CV passe : la suite ne compte plus aucun `todo`.
@@ -342,14 +342,14 @@ Libellés accessibles « PDF · 77 Ko ». Jamais d'`<iframe>`, d'`<object>` ni d
 
 | Phase | Fichiers | Anomalies traitées | Sortie |
 |---|---|---|---|
-| 1. Audit ✅ | `docs/INVENTAIRE-FONCTIONNEL.md`, `docs/PLAN-REFONTE.md`, `docs/captures/avant/`, `tests/caracterisation.test.mjs`, `scripts/smoke.mjs`, `package.json` | — (constat) | `npm test` vert, smoke de départ consigné |
+| 1. Audit ✅ | `docs/INVENTAIRE-FONCTIONNEL.md`, `docs/PLAN-REFONTE.md`, `docs/captures/avant/`, `tests/caracterisation.test.mjs`, `scripts/smoke.mjs`, `package.json` | – (constat) | `npm test` vert, smoke de départ consigné |
 | 2. Fondations ✅ | `tokens.css`, `motion.css`, `core/motion.js`, `core/lenis.js`, `portfolio.js`, `portfolio-details.js`, `build.mjs`, les 5 pages (`<link>`, polices, scripts) | A12 | Site inchangé fonctionnellement |
 | 3. Primitives ✅ | `motion.css`, `core/motion.js`, `portfolio.js` (révélations), `index.html` (À propos) | A4 | Démo sur une section |
 | 4. Habillage ✅ | `core/nav.js`, `core/theme.js`, `core/cursor.js`, `nojs.css`, `portfolio.css`, `portfolio-details.css`, les 5 pages (nav, menu, curseur) | A6 (nav et menu), A7, A8, A15 (nav, curseur) | Nav, menu, curseur, thème, desktop et mobile |
 | 5. Accueil ✅ | `index.html`, `portfolio.css` (réécrit), `portfolio-legacy.css`, `tokens.css`, `portfolio.js`, `hero3d.js`, `core/nav.js`, `assets/cv/`, `build.mjs`, `preview.mjs`, les 5 pages (CV) | A5 (formulaire), A6, A9, A10, A11, A13, A16 | Test CV vert ; envoi Formspree réel à faire avec ton accord |
 | 6. Projets ✅ | 4 pages, `portfolio-details.css` (réécrit), `portfolio-details.js`, `core/transition.js`, `core/nav.js`, `motion.css`, `tokens.css`, `index.html` (transitions) ; `portfolio-legacy.css` supprimé | A3, A15 (galerie) | Gabarit, galeries, transitions et repli |
 | 7. SysTrack ✅ | Cadre `.demo-*` et façade (`portfolio-details-systrack.html`, `portfolio-details.css`, `portfolio-details.js`), `minitrack.css` (`/* mobile */`), les 5 pages (`viewport-fit=cover`) | A5 (MiniTrack), A17, viewport de A14 | Checklist MiniTrack complète, desktop et mobile |
-| 8. Intro ✅ | `index.html`, `core/intro-gate.js`, `core/intro.js`, `motion.css`, `portfolio.js` | — | ≤ 2 s (1,74 s mesurées), une fois par session |
+| 8. Intro ✅ | `index.html`, `core/intro-gate.js`, `core/intro.js`, `motion.css`, `portfolio.js` | – | ≤ 2 s (1,74 s mesurées), une fois par session |
 | 9. Finitions ✅ | Les 5 pages, `tokens.css`, `portfolio.css`, `portfolio-details.css`, `minitrack.css` (focus), `motion.css` (intro), `core/nav.js`, `core/theme.js`, `assets/img/` (WebP, `og/`, favicon), `robots.txt`, `sitemap.xml`, `build.mjs`, `preview.mjs` | A11, A14 | Accessibilité et SEO sans point restant ; CLS ≈ 0 ; perf mobile : voir section 12 (accueil et SysTrack sous 85) ; vrais appareils et Lighthouse officiel à faire |
 
 ---
@@ -385,3 +385,24 @@ Libellés accessibles « PDF · 77 Ko ». Jamais d'`<iframe>`, d'`<object>` ni d
 5. Retrait du dépôt des 22 images qui ne sont plus chargées : les 15 PNG remplacés par leur WebP (captures, portrait, logo Askills, ancien favicon) et les images jamais utilisées (`LogoERP.png`, `LogoBORNE.png`, `PythonCameraLogo.png`, `hero-bg.jpg`, `hero-bg.png`, `profile-img.jpg`, `systrack-icon.svg`). Elles sont publiées sans être chargées (environ 6 Mo).
 
 **Reste manuel** : voir `docs/CHECKLIST-FINALE.md`.
+
+---
+
+## 13. Retours après la phase 9
+
+**Fait**
+- **Hero 3D** : le nœud torique laisse place au monogramme « AD » extrudé en chrome. Les contours viennent du favicon, vectorisé par marching squares (`assets/js/logo-ad.js`) ; les rainures du logo séparent les pièces. Le studio de reflets est généré dans Three.js, sans fichier HDR. Le logo se balance au lieu de tourner, pour rester lisible, et se cale dans l'espace libre du hero, mesuré à chaque redimensionnement. Une image fixe (`logo-ad.webp`) sert de repli sans WebGL et remplit la fenêtre du menu.
+- **Verre liquide** : liquidGL 3.0.0, vendorisé tel quel, réfracte la page sous la pilule de la nav. La lentille vit sur un calque vide, et le contenu de la nav reste cliquable. Il ne tourne que sur desktop, avec un WebGL matériel, à partir de la première interaction.
+- **Curseur** : l'anneau se recentre. Sa position passait par `transform`, que son `scale` réduisait.
+- **Machine à écrire** : « Étudiant en Licence Informatique » remplace « Étudiant en BTS SIO ».
+- **MiniTrack** : la démo se charge à l'approche, et l'export CSV laisse 60 s au téléchargement (Safari iOS).
+- **Icônes** : jeu complet (ICO, SVG, Apple 180, manifeste 192, 512 et masquable). L'icône Apple était celle de Bootstrap.
+- **Typographie** : plus aucun tiret cadratin dans le site, ce que le test vérifie.
+
+**Arbitrages**
+- **CSP inchangée.** liquidGL crée un worker depuis une URL `blob:`, que `script-src 'self'` refuse. Ce worker ne sert qu'aux éléments « dynamiques », dont le site n'a pas besoin : `Worker` est masqué le temps de l'initialisation, sans toucher au fichier de la bibliothèque.
+- **liquidGL hors téléphone.** L'instantané de toute la page et le rendu continu coûteraient trop au mobile, où le verre CSS reste. Les reflets animés (`specular`) sont coupés : ils imposaient un rendu à chaque image.
+- **Performance desktop de l'accueil.** Elle se situe autour de 67 à 70 en mesure approchée : l'intro retarde le LCP, et la construction du logo chromé bloque environ 300 ms. Les pages projets restent autour de 100.
+
+**Bloqué par une règle**
+- **Page 404 personnalisée** : elle exigerait une sixième page HTML, alors que la règle et le test de sécurité imposent exactement cinq pages dans `dist/`.
