@@ -33,6 +33,8 @@
   </head>
 
   <body>
+    <!-- Lien d'évitement : premier arrêt du clavier, visible seulement au focus -->
+    <a class="skip-link" href="#contenu">Aller au contenu</a>
     <!-- Curseur personnalisé (desktop à pointeur fin uniquement) -->
     <div class="cursor" aria-hidden="true"></div>
     <div class="cursor cursor--ring" aria-hidden="true"></div>
@@ -49,7 +51,7 @@
           </button>
           <a class="nav__back" href="index.html#projects" data-cursor><i class="bi bi-arrow-left" aria-hidden="true"></i> Projets</a>
         </div>
-        <a href="index.html" class="brand" data-cursor>Aly-Ba Dramé<span class="dot">.</span></a>
+        <a href="index.html" class="brand" data-cursor>Aly-Ba Dramé<span class="dot" aria-hidden="true">.</span></a>
         <div class="nav__end">
           <p class="nav__clock"><span class="nav__status" aria-hidden="true"></span><span class="sr-only">Disponible. Heure à Paris :</span> <span data-clock>Paris</span></p>
           <button class="nav__icon nav__theme" type="button" aria-label="Thème sombre" aria-pressed="true"><i class="bi bi-circle-half" aria-hidden="true"></i></button>
@@ -115,13 +117,13 @@
       </div>
     </div>
 
-    <main>
+    <main id="contenu" tabindex="-1">
       <!-- ===================== HERO ===================== -->
       <section class="pd-hero" data-theme="auto">
         <div class="wrap">
           <nav class="pd-breadcrumb" aria-label="Fil d'Ariane">
-            <a href="index.html">Accueil</a><span class="sep">/</span>
-            <a href="index.html#projects">Projets</a><span class="sep">/</span>
+            <a href="index.html">Accueil</a><span class="sep" aria-hidden="true">/</span>
+            <a href="index.html#projects">Projets</a><span class="sep" aria-hidden="true">/</span>
             <span class="current">SysTrack</span>
           </nav>
           <h1 class="pd-hero__title" data-split>SysTrack</h1>
@@ -293,14 +295,14 @@
                 <header class="pd-section__head"><span class="pd-eyebrow">Technologies</span><h3 class="pd-section__title">Stack technique</h3></header>
                 <div class="pd-stack">
                   <div>
-                    <h5>Frontend — Expérience utilisateur</h5>
+                    <h4>Frontend — Expérience utilisateur</h4>
                     <div class="pd-layer"><i class="bi bi-filetype-tsx"></i><span>React 19 · TypeScript · Vite</span></div>
                     <div class="pd-layer"><i class="bi bi-lightning-charge"></i><span>TanStack Query — cache &amp; synchronisation</span></div>
                     <div class="pd-layer"><i class="bi bi-palette"></i><span>TailwindCSS · Shadcn/UI (Radix) · Framer Motion</span></div>
                     <div class="pd-layer"><i class="bi bi-clipboard-check"></i><span>React Hook Form + Zod — validation partagée</span></div>
                   </div>
                   <div>
-                    <h5>Backend — Logique &amp; données</h5>
+                    <h4>Backend — Logique &amp; données</h4>
                     <div class="pd-layer"><i class="bi bi-hdd-network"></i><span>Node.js · Express · TypeScript</span></div>
                     <div class="pd-layer"><i class="bi bi-database-gear"></i><span>Prisma ORM · PostgreSQL</span></div>
                     <div class="pd-layer"><i class="bi bi-shield-check"></i><span>Helmet · CORS · rate limiting · Zod</span></div>
@@ -449,14 +451,14 @@
                 </p>
                 <div class="pd-stack">
                   <div>
-                    <h5>Ce qui est reproduit fidèlement</h5>
+                    <h4>Ce qui est reproduit fidèlement</h4>
                     <div class="pd-layer"><i class="bi bi-check2"></i><span>Sélecteur de projet global &amp; stocks cloisonnés</span></div>
                     <div class="pd-layer"><i class="bi bi-check2"></i><span>Recherche, filtres, tri, pagination, favoris</span></div>
                     <div class="pd-layer"><i class="bi bi-check2"></i><span>Panier, préparations, kits, RMA, audit</span></div>
                     <div class="pd-layer"><i class="bi bi-check2"></i><span>Thème sombre / clair et exports CSV réels</span></div>
                   </div>
                   <div>
-                    <h5>Ce qui est simplifié</h5>
+                    <h4>Ce qui est simplifié</h4>
                     <div class="pd-layer"><i class="bi bi-dash-lg"></i><span>Génération des bons de livraison / retrait</span></div>
                     <div class="pd-layer"><i class="bi bi-dash-lg"></i><span>Authentification réelle (Logto / SSO)</span></div>
                     <div class="pd-layer"><i class="bi bi-dash-lg"></i><span>Persistance : tout est en mémoire</span></div>
@@ -572,12 +574,12 @@
 
         <div class="site-footer__bottom">
           <span>© <span id="year">2026</span> Aly-Ba Dramé — Tous droits réservés.</span>
-          <a href="#" class="site-footer__top-link">Retour en haut <i class="bi bi-arrow-up" aria-hidden="true"></i></a>
+          <a href="#top" class="site-footer__top-link">Retour en haut <i class="bi bi-arrow-up" aria-hidden="true"></i></a>
         </div>
       </div>
     </footer>
 
-    <a href="#" class="scroll-top" id="scroll-top" aria-label="Remonter en haut"><i class="bi bi-arrow-up"></i></a>
+    <a href="#top" class="scroll-top" id="scroll-top" aria-label="Remonter en haut"><i class="bi bi-arrow-up" aria-hidden="true"></i></a>
 
     <script defer src="assets/vendor/gsap-3.12.5/gsap.min.js"></script>
     <script defer src="assets/vendor/gsap-3.12.5/ScrollTrigger.min.js"></script>

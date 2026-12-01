@@ -29,7 +29,7 @@
 }
 .pd-breadcrumb a { display: inline-flex; align-items: center; min-height: var(--btn-h); transition: color 0.3s; }
 .pd-breadcrumb a:hover { color: var(--text-bold); }
-.pd-breadcrumb .sep { opacity: 0.5; }
+.pd-breadcrumb .sep { color: var(--text-subtle); }
 .pd-breadcrumb .current { color: var(--text-bold); }
 .pd-hero__title {
   margin-top: 0.75rem;
@@ -261,7 +261,7 @@
 /* Stack, fonctionnalités, défis, technologies */
 .pd-stack { display: grid; gap: 1.5rem; }
 .pd-stack > div { display: grid; align-content: start; gap: 0.5rem; }
-.pd-stack h5 { margin-bottom: 0.25rem; font-family: var(--font-mono); font-size: var(--fs-mono); font-weight: 400; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-subtle); }
+.pd-stack h4 { margin-bottom: 0.25rem; font-family: var(--font-mono); font-size: var(--fs-mono); font-weight: 400; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-subtle); }
 .pd-features { display: grid; gap: 1rem; }
 .pd-feature { padding: 1.5rem; border: 1px solid var(--border-subtle); border-radius: 1rem; background: var(--bg-subtle); }
 .pd-feature__icon {
@@ -472,7 +472,7 @@ body.mt-locked .demo-band { isolation: auto; }
   border: 0;
   border-radius: var(--radius-pill);
   background: var(--accent);
-  color: #fff;
+  color: #15141a;                                     /* texte sombre : 6:1 sur le persimmon (blanc : 3,4:1) */
   font: 500 1.0625rem/1 var(--font-sans);
   box-shadow: 0 18px 40px -18px var(--accent);
   cursor: pointer;

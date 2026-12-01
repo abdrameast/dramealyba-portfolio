@@ -209,12 +209,38 @@ test("chaque ancre locale mène à un id existant (y compris entre pages)", asyn
   for (const name of Object.values(PAGES)) {
     const html = await page(name);
     for (const [, target, fragment] of html.matchAll(/href="([^"#:]*)#([^"]+)"/g)) {
+      if (!target && fragment === "top") continue;            // #top : haut du document (spécification HTML)
       const destination = target ? path.posix.join(path.posix.dirname(name), target) : name;
       assert.ok(Object.values(PAGES).includes(destination), `${name} → ${target}`);
       assert.ok((await page(destination)).includes(`id="${fragment}"`), `${name} → ${target}#${fragment}`);
     }
   }
   assert.match(await page(PAGES.home), /href="portfolio-details-systrack\.html#minitrack"/);
+});
+
+test("chaque page s'ouvre sur un lien d'évitement et garde des noms accessibles", async () => {
+  for (const name of Object.values(PAGES)) {
+    const html = await page(name);
+    const list = tags(html);
+    // Premier élément focusable du <body> : « Aller au contenu » → <main id="contenu" tabindex="-1">.
+    const body = html.indexOf("<body");
+    const first = list.find((t) => t.index > body && (t.tag === "a" && "href" in t.attrs || ["button", "input", "select", "textarea"].includes(t.tag)));
+    assert.ok(first && hasClass(first, "skip-link") && first.attrs.href === "#contenu", `lien d'évitement en tête de ${name}`);
+    assert.match(html.slice(first.index, first.index + 120), />Aller au contenu</, `libellé du lien d'évitement sur ${name}`);
+    const main = list.filter((t) => t.tag === "main");
+    assert.ok(main.length === 1 && main[0].attrs.id === "contenu" && main[0].attrs.tabindex === "-1", `<main id="contenu" tabindex="-1"> sur ${name}`);
+    // Aucun lien « # » nu ; vignettes de galerie nommées ; aucun niveau de titre sauté.
+    assert.ok(!list.some((t) => t.tag === "a" && t.attrs.href === "#"), `lien href="#" sur ${name}`);
+    for (const thumb of byClass(list, "pd-thumb")) {
+      assert.ok(thumb.attrs["aria-label"]?.length > 3 && thumb.attrs.type === "button", `vignette nommée sur ${name}`);
+    }
+    let previous = 0;
+    for (const heading of list.filter((t) => /^h[1-6]$/.test(t.tag))) {
+      const level = Number(heading.tag[1]);
+      assert.ok(!previous || level <= previous + 1, `titre h${previous} → h${level} sur ${name}`);
+      previous = level;
+    }
+  }
 });
 
 test("les CSS publics gardent la racine à 16 px, isolent MiniTrack et n'ont d'états cachés que sous .anim", async () => {

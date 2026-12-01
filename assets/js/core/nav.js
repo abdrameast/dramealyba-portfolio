@@ -7,6 +7,7 @@
      (main > [data-theme], footer[data-theme]).
    - Horloge : heure de Paris (Europe/Paris), « PAR 18:46 ».
    - Bascule de thème : tous les boutons .nav__theme (nav et menu).
+   - Lien d'évitement : focus posé sur <main id="contenu">.
    - Menu : panneau plein écran en thème inversé. Ouverture et fermeture
      par #burger, fermeture par Échap ou par un lien ; focus piégé puis
      rendu au bouton ; aria-expanded tenu à jour ; reste de la page inert ;
@@ -163,4 +164,13 @@ if (menu && burger) {
     const next = index === -1 ? (event.shiftKey ? items.length - 1 : 0) : (index + step + items.length) % items.length;
     items[next].focus();
   });
+}
+
+/* Lien d'évitement (.skip-link → #contenu) : le défilement reste celui du lien
+   (natif, ou Lenis sur l'accueil) ; le focus passe au contenu principal, pour
+   que la tabulation suivante reparte de là. */
+const skipLink = document.querySelector(".skip-link");
+const content = document.getElementById("contenu");
+if (skipLink && content) {
+  skipLink.addEventListener("click", () => content.focus({ preventScroll: true }));
 }

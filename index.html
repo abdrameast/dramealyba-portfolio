@@ -42,6 +42,8 @@
   </head>
 
   <body>
+    <!-- Lien d'évitement : premier arrêt du clavier, visible seulement au focus -->
+    <a class="skip-link" href="#contenu">Aller au contenu</a>
     <!-- Intro du premier chargement (desktop, une fois par session) : décor seul,
          masqué sans JS et en mouvement réduit, passable au clic ou au clavier.
          Les fragments sont écrits ici ; core/nav.js met l'heure à jour. -->
@@ -69,7 +71,7 @@
             <span class="nav__menu-label" aria-hidden="true"><span>Menu</span><span>Fermer</span></span>
           </button>
         </div>
-        <a href="#hero" class="brand" data-cursor>Aly-Ba Dramé<span class="dot">.</span></a>
+        <a href="#hero" class="brand" data-cursor>Aly-Ba Dramé<span class="dot" aria-hidden="true">.</span></a>
         <div class="nav__end">
           <p class="nav__clock"><span class="nav__status" aria-hidden="true"></span><span class="sr-only">Disponible. Heure à Paris :</span> <span data-clock>Paris</span></p>
           <button class="nav__icon nav__theme" type="button" aria-label="Thème sombre" aria-pressed="true"><i class="bi bi-circle-half" aria-hidden="true"></i></button>
@@ -134,7 +136,7 @@
       </div>
     </div>
 
-    <main id="contenu">
+    <main id="contenu" tabindex="-1">
       <!-- ===================== HERO ===================== -->
       <section class="hero" id="hero" data-theme="auto">
         <canvas class="hero__canvas" id="hero-canvas" aria-hidden="true"></canvas>

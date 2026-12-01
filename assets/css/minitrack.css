@@ -380,6 +380,9 @@ textarea.mt-input { height: auto; min-height: 74px; padding: 0.55em 0.7em; resiz
   max-width: 160px;
 }
 .mt-proj select option { background: var(--mt-elev); color: var(--mt-fg); }
+/* a11y : le sélecteur de projet n'a pas d'anneau propre (outline: none) ; son cadre
+   prend celui des autres champs au focus. */
+.mt-proj:focus-within { border-color: var(--mt-primary); box-shadow: 0 0 0 3px var(--mt-primary-soft); }
 
 /* --- Bouton panier -------------------------------------------------- */
 .mt-cartbtn { position: relative; }
