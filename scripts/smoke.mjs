@@ -319,6 +319,8 @@ async function checkHome(browser, base, vp) {
   consoleCheck(scope, page);
   await overflowCheck(scope, page, vp);
   expect(scope, "amélioration progressive active (html.anim)", s0.anim);
+  // Entre deux libellés, le texte est vide un instant : on attend qu'un libellé s'écrive (2 s au plus).
+  if (!s0.typed) s0.typed = await run(page, `for (let i = 0; i < 20 && !$("#typed").textContent.trim(); i++) await wait(100); return $("#typed").textContent.trim();`);
   expect(scope, "machine à écrire (#typed)", s0.typed.length > 0, s0.typed);
   report(scope, "hero 3D", s0.webgl ? "OK" : s0.fallback ? "INFO" : "ÉCHEC", s0.webgl ? "WebGL actif" : "repli CSS affiché");
   expect(scope, "badge alternance visible sans défiler", s0.badge, "", "ÉCART");
