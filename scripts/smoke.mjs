@@ -297,6 +297,7 @@ async function checkHome(browser, base, vp) {
   const scope = `accueil @${vp.name}`;
   console.log(`\n■ ${scope}`);
   const page = await openPage(browser, base + "/index.html", vp);
+  if (!vp.touch) await skipLinkCheck(scope, page);
   const s0 = await run(page, `return {
     anim: document.documentElement.classList.contains("anim"),
     typed: $("#typed").textContent.trim(),
@@ -373,10 +374,12 @@ async function checkHome(browser, base, vp) {
   const th = await run(page, `const before = document.documentElement.classList.contains("dark") ? "dark" : "light";
     const button = $$(".nav__theme").find(shown) || $(".menu__theme"); button.click(); await wait(150);
     const after = document.documentElement.classList.contains("dark") ? "dark" : "light"; let saved = null; try { saved = localStorage.getItem("theme"); } catch {}
-    const pressed = $(".nav__theme").getAttribute("aria-pressed"); button.click(); await wait(100);
-    return { before, after, saved, pressed, restored: (document.documentElement.classList.contains("dark") ? "dark" : "light") === before };`);
+    const pressed = $(".nav__theme").getAttribute("aria-pressed");
+    const color = $$('meta[name="theme-color"]').map((m) => m.content); button.click(); await wait(100);
+    return { before, after, saved, pressed, color, restored: (document.documentElement.classList.contains("dark") ? "dark" : "light") === before };`);
   expect(scope, "bascule de thème : classe de <html>, choix mémorisé, aria-pressed", th.before !== th.after && th.saved === th.after
     && th.pressed === String(th.after === "dark") && th.restored, `${th.before} → ${th.after} (mémorisé : ${th.saved})`);
+  expect(scope, "bascule de thème : theme-color suit le thème choisi", th.color.length === 2 && th.color.every((c) => c === (th.after === "dark" ? "#000000" : "#f3f1ea")), th.color.join(", "));
   await run(page, `try { localStorage.removeItem("theme"); } catch {} window.scrollTo({ top: 0, behavior: "instant" }); await wait(300); return true;`);
 
   // Onglets Parcours
@@ -461,12 +464,26 @@ async function checkHome(browser, base, vp) {
 /* ------------------------------------------------------------------ */
 /*  Pages projets                                                      */
 /* ------------------------------------------------------------------ */
+// Lien d'évitement : premier arrêt du clavier, visible au focus ; Entrée → focus sur le contenu.
+async function skipLinkCheck(scope, page) {
+  await run(page, `window.scrollTo({ top: 0, behavior: "instant" }); document.activeElement?.blur(); return true;`);
+  const key = async (k, code, vk) => { for (const type of ["keyDown", "keyUp"]) await page.send("Input.dispatchKeyEvent", { type, key: k, code, windowsVirtualKeyCode: vk }); };
+  await key("Tab", "Tab", 9);
+  const first = await run(page, `await wait(100); const el = document.activeElement, r = el.getBoundingClientRect();
+    return { skip: el.classList.contains("skip-link"), visible: r.top >= 0 && r.bottom <= innerHeight && r.height >= 44 };`);
+  await key("Enter", "Enter", 13);
+  const focus = await run(page, `await wait(600); return document.activeElement?.id || document.activeElement?.tagName;`);
+  expect(scope, "lien d'évitement : premier arrêt, visible au focus, mène au contenu", first.skip && first.visible && focus === "contenu", `${JSON.stringify(first)} → ${focus}`);
+  await run(page, `window.scrollTo({ top: 0, behavior: "instant" }); document.activeElement?.blur(); await wait(300); return true;`);
+}
+
 async function checkProject(browser, base, vp, file, { autoplay = false } = {}) {
   const scope = `${file} @${vp.name}`;
   console.log(`\n■ ${scope}`);
   const page = await openPage(browser, `${base}/${file}`, vp);
   consoleCheck(scope, page);
   await overflowCheck(scope, page, vp);
+  if (!vp.touch) await skipLinkCheck(scope, page);
   expect(scope, "défilement fluide partagé (Lenis) actif", await run(page, `return document.documentElement.classList.contains("lenis");`));
   const nav = await run(page, `return { theme: getComputedStyle($("#nav")).getPropertyValue("--scheme").trim(), burger: shown($("#burger")),
     back: !!$('#menu a[href="index.html#projects"]'), backNav: shown($(".nav__back")), current: $("#menu [aria-current='page']")?.textContent };`);
