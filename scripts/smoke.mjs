@@ -353,7 +353,9 @@ async function checkHome(browser, base, vp) {
     expect(scope, "curseur : apparaît au mouvement, état FOCUS sur un lien", c.on && c.state === "FOCUS", `état ${c.state}`);
     // Anneau centré sur le point (et donc sur la souris) une fois l'interpolation finie, à toute échelle.
     await page.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 640, y: 520 });
-    const a = await run(page, `await wait(900); const c = (el) => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+    // Attente de la fin de l'interpolation (cadence variable selon le rendu), 4 s au plus.
+    const a = await run(page, `const c = (el) => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+      let ring = Infinity; for (let i = 0; i < 40; i++) { await wait(100); const [rx, ry] = c($(".cursor--ring")); const d = Math.hypot(rx - 640, ry - 520); if (Math.abs(d - ring) < 0.5 && d < 3) break; ring = d; }
       const [rx, ry] = c($(".cursor--ring")), [dx, dy] = c($(".cursor:not(.cursor--ring)")); return { ring: Math.round(Math.hypot(rx - 640, ry - 520)), dot: Math.round(Math.hypot(dx - 640, dy - 520)) };`);
     expect(scope, "curseur : anneau et point centrés sur la souris", a.ring <= 2 && a.dot <= 2, `écart anneau ${a.ring} px, point ${a.dot} px`);
     await page.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 5, y: vp.height - 5 });
@@ -658,7 +660,10 @@ async function checkSysTrack(browser, base, vp) {
   }
   const m0 = await run(page, `$('#minitrack-app [data-act="qr"]').click(); await wait(300); return $("#minitrack-app [data-modal]").classList.contains("is-open");`);
   if (vp.width <= 480) {
-    const mb = await run(page, `const app = $("#minitrack-app"); const b = app.querySelector("[data-modal] .mt-modal__box").getBoundingClientRect();
+    // Fin de l'animation d'entrée : taille stable, 1,5 s au plus.
+    const mb = await run(page, `const app = $("#minitrack-app"); const box = app.querySelector("[data-modal] .mt-modal__box");
+      let last = ""; for (let i = 0; i < 15; i++) { const r = box.getBoundingClientRect(); const k = Math.round(r.width) + "x" + Math.round(r.height); if (k === last) break; last = k; await wait(100); }
+      const b = box.getBoundingClientRect();
       const c = app.querySelector("[data-modal] .mt-modal__head .mt-btn--icon").getBoundingClientRect();
       return { full: Math.round(b.width) >= ${vp.width} && Math.round(b.height) >= innerHeight - 1, close: Math.round(Math.min(c.width, c.height)), size: Math.round(b.width) + "×" + Math.round(b.height) };`);
     expect(scope, "téléphone : modale plein écran, bouton fermer ≥ 44 px", mb.full && mb.close >= 44, `modale ${mb.size}, fermer ${mb.close} px`);
@@ -742,7 +747,7 @@ async function checkIntro(browser, base) {
   // 1. Premier chargement : l'écran couvre toute la page, la fenêtre est centrée, le hero attend.
   let page = await openPage(browser, base + "/index.html", desk, early);
   expect(scope, "premier chargement : intro jouée", await INTRO_ON(page));
-  const s = await run(page, `const screen = $(".intro"), w = $(".intro__window").getBoundingClientRect();
+  const s = await run(page, `const screen = $(".intro"); if (!screen || !$(".intro__window")) return { gone: true }; const w = $(".intro__window").getBoundingClientRect();
     return { covers: [[5, 5], [innerWidth - 5, 5], [innerWidth / 2, 40], [5, innerHeight - 5], [innerWidth / 2, innerHeight / 2]]
         .every(([x, y]) => screen.contains(document.elementFromPoint(x, y))),
       above: Number(getComputedStyle(screen).zIndex) > Number(getComputedStyle($("#nav")).zIndex),
