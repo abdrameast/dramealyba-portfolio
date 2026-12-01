@@ -232,7 +232,7 @@ const results = [];
 function report(scope, check, status, detail = "") {
   results.push({ scope, check, status, detail });
   const icon = { OK: "✔", "ÉCHEC": "✖", "ÉCART": "▲", INFO: "·" }[status];
-  console.log(`  ${icon} ${check}${detail ? " — " + detail : ""}`);
+  console.log(`  ${icon} ${check}${detail ? " : " + detail : ""}`);
 }
 const expect = (scope, check, cond, detail, failStatus = "ÉCHEC") => report(scope, check, cond ? "OK" : failStatus, detail);
 function consoleCheck(scope, page) {
@@ -257,7 +257,7 @@ async function overflowCheck(scope, page, vp, label = "aucun défilement horizon
     }
     return { sw: document.documentElement.scrollWidth, iw: innerWidth, out: out.slice(0, 3) };`);
   const ok = o.iw === vp.width && o.sw <= vp.width;
-  expect(scope, label, ok, ok ? "" : `largeur de page ${Math.max(o.sw, o.iw)} px pour ${vp.width} px — ${o.out.join(", ")}`);
+  expect(scope, label, ok, ok ? "" : `largeur de page ${Math.max(o.sw, o.iw)} px pour ${vp.width} px : ${o.out.join(", ")}`);
 }
 
 /* ------------------------------------------------------------------ */

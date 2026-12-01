@@ -266,7 +266,7 @@ test("aucun tiret cadratin dans le site publié (pages, scripts, styles, hors bi
   }
   for (const file of files) {
     const text = await readFile(path.join(dist, file), "utf8");
-    const line = text.split("\n").findIndex((l) => l.includes("—"));
+    const line = text.split("\n").findIndex((l) => l.includes("\u2014"));
     assert.equal(line, -1, `tiret cadratin dans ${file}, ligne ${line + 1}`);
   }
 });
