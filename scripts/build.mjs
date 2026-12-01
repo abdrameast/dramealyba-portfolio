@@ -18,7 +18,7 @@ await mkdir(output, { recursive: true });
 // Only these files/directories are public. Repository tooling is never copied.
 const publicPaths = [
   "index.html", "portfolio-details.html", "portfolio-details-erp.html",
-  "portfolio-details-borne.html", "portfolio-details-systrack.html", "robots.txt", "sitemap.xml",
+  "portfolio-details-borne.html", "portfolio-details-systrack.html", "robots.txt", "sitemap.xml", "favicon.ico", "site.webmanifest",
   "assets/css/tokens.css", "assets/css/motion.css", "assets/css/nojs.css",
   "assets/css/portfolio.css", "assets/css/portfolio-details.css", "assets/css/minitrack.css",
   "assets/js/core",

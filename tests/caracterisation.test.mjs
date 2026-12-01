@@ -271,6 +271,20 @@ test("aucun tiret cadratin dans le site publié (pages, scripts, styles, hors bi
   }
 });
 
+test("le jeu d'icônes et le manifeste sont publiés et cohérents", async () => {
+  const manifest = JSON.parse(await readFile(path.join(dist, "site.webmanifest"), "utf8"));
+  assert.ok(manifest.name && manifest.short_name && manifest.lang === "fr", "manifeste nommé");
+  for (const icon of manifest.icons) {
+    const png = await readFile(path.join(dist, icon.src));
+    assert.equal(`${png.readUInt32BE(16)}x${png.readUInt32BE(20)}`, icon.sizes, `${icon.src} en ${icon.sizes}`);
+  }
+  assert.ok(manifest.icons.some((i) => i.purpose === "maskable"), "icône masquable");
+  const ico = await readFile(path.join(dist, "favicon.ico"));
+  assert.ok(ico.readUInt16LE(2) === 1 && ico.readUInt16LE(4) >= 2, "favicon.ico valide, plusieurs tailles");
+  const apple = await readFile(path.join(dist, "assets/img/apple-touch-icon.png"));
+  assert.equal(`${apple.readUInt32BE(16)}x${apple.readUInt32BE(20)}`, "180x180", "icône Apple 180 px");
+});
+
 test("les images affichées sont en WebP, dimensionnées, et leurs variantes existent", async () => {
   for (const name of Object.values(PAGES)) {
     for (const img of tags(await page(name)).filter((t) => t.tag === "img")) {
@@ -284,7 +298,11 @@ test("les images affichées sont en WebP, dimensionnées, et leurs variantes exi
       // Seuls le visuel héros (prioritaire) et le portrait de l'accueil se chargent sans attendre.
       if (!("fetchpriority" in img.attrs) && !/profile-img/.test(src)) assert.equal(img.attrs.loading, "lazy", `${name} : ${src} chargée d'emblée`);
     }
-    assert.match(await page(name), /<link rel="icon" href="assets\/img\/favicon-64\.png"/, `favicon léger sur ${name}`);
+    // Jeu d'icônes : ICO (16, 32, 48), SVG, icône Apple, manifeste (192, 512, masquable).
+    for (const link of ['<link rel="icon" href="favicon.ico" sizes="32x32" />', '<link rel="icon" href="assets/img/icons/favicon.svg" type="image/svg+xml" />',
+      '<link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png" />', '<link rel="manifest" href="site.webmanifest" />']) {
+      assert.ok((await page(name)).includes(link), `${link} sur ${name}`);
+    }
   }
 });
 
