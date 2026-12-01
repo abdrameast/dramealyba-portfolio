@@ -8,6 +8,52 @@
    minitrack.css pour la notice de la démo.
    ===================================================================== */
 
+/* ------------------------------------------------------------------ */
+/*  Replis ajustés des polices web (anti-CLS)                          */
+/*  Le temps que Google Fonts livre Fraunces, Inter et Space Mono       */
+/*  (display=swap), le texte s'affiche dans une police locale mise aux  */
+/*  mêmes chasse et hauteurs : la permutation ne recompose plus les     */
+/*  blocs. Valeurs mesurées dans le navigateur (phase 9) : rapport des  */
+/*  largeurs de textes du site, ascendante et descendante de la police  */
+/*  web divisées par ce rapport. Fraunces est calée sur les titres      */
+/*  (opsz 144, graisse 300). Graisse 400 seule : le gras reste          */
+/*  synthétisé, comme sans ces replis. Sans ces polices locales         */
+/*  (Android) : repli suivant de la pile, comme avant.                  */
+/* ------------------------------------------------------------------ */
+@font-face {
+  font-family: "Fraunces Fallback";
+  src: local("Georgia");
+  size-adjust: 82.43%;
+  ascent-override: 118.89%;
+  descent-override: 31.54%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Fraunces Fallback";
+  font-style: italic;
+  src: local("Georgia Italic"), local("Georgia-Italic");
+  size-adjust: 74.33%;
+  ascent-override: 131.84%;
+  descent-override: 34.98%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Inter Fallback";
+  src: local("Arial"), local("ArialMT");
+  size-adjust: 107.32%;
+  ascent-override: 90.38%;
+  descent-override: 22.36%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Space Mono Fallback";
+  src: local("Courier New"), local("CourierNewPSMT");
+  size-adjust: 102.03%;
+  ascent-override: 109.78%;
+  descent-override: 35.28%;
+  line-gap-override: 0%;
+}
+
 :root {
   /* Espacements (Metalab : 16px / 8px / 140px) */
   --gutter: 1rem;
@@ -26,9 +72,9 @@
   --accent-soft: rgba(255, 74, 28, 0.16);
 
   /* Familles (chargées par Google Fonts) */
-  --font-display: "Fraunces", Georgia, "Times New Roman", serif;
-  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-mono: "Space Mono", ui-monospace, "SFMono-Regular", monospace;
+  --font-display: "Fraunces", "Fraunces Fallback", Georgia, "Times New Roman", serif;
+  --font-sans: "Inter", "Inter Fallback", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "Space Mono", "Space Mono Fallback", ui-monospace, "SFMono-Regular", monospace;
 
   /* Échelle typographique */
   --fs-display: clamp(2.75rem, 7vw, 5.5rem);          /* 44 → 88 px */
