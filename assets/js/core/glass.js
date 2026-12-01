@@ -4,8 +4,10 @@
    d'un simple flou CSS. La lentille est posée sur un calque décoratif
    vide (.nav__glass, aria-hidden) : liquidGL rend sa cible invisible et
    inerte, le contenu réel de la nav reste donc au-dessus, cliquable.
-   - Desktop à pointeur fin, 1024 px et plus : sur téléphone, le verre
-     CSS reste (l'instantané de toute la page coûterait trop au mobile).
+   - Desktop à pointeur fin, 1024 px et plus, WebGL matériel : sur téléphone
+     ou en rendu logiciel, le verre CSS reste (coût trop élevé).
+   - Sans reflets animés : liquidGL ne redessine qu'au défilement ou au
+     redimensionnement, pas à chaque image.
    - Chargé après la page (et après l'intro), au repos du navigateur.
    - CSP : liquidGL crée un worker depuis une URL blob:, que script-src
      'self' refuse. Ce worker ne sert qu'aux éléments « dynamiques »,
@@ -24,6 +26,20 @@ const wanted = window.matchMedia("(min-width: 1024px) and (hover: hover) and (po
 // Teinte du verre par thème (même idée que le verre CSS) : gris clair sur le noir,
 // blanc laiteux sur le papier. La pilule reste visible sur un fond uni.
 const TINT = { dark: "rgba(185, 185, 185, 0.2)", light: "rgba(255, 255, 255, 0.45)" };
+
+// WebGL rendu par le processeur (SwiftShader, llvmpipe…) : le verre CSS reste plus fluide.
+function hardwareGL() {
+  try {
+    const gl = document.createElement("canvas").getContext("webgl");
+    if (!gl) return false;
+    const info = gl.getExtension("WEBGL_debug_renderer_info");
+    const name = String(info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
+    gl.getExtension("WEBGL_lose_context")?.loseContext();
+    return !/swiftshader|llvmpipe|softpipe|software|basic render/i.test(name);
+  } catch {
+    return false;
+  }
+}
 
 function loadLibrary() {
   if (window.liquidGL) return Promise.resolve();
@@ -62,7 +78,7 @@ async function start(waitFor) {
       bevelDepth: 0.12,
       bevelWidth: 0.14,
       frost: 6,
-      specular: true,
+      specular: false,                                   // reflets animés : rendu à chaque image, même immobile
       shadow: false,
       reveal: "fade",
       tint: TINT[theme()]
@@ -81,7 +97,7 @@ async function start(waitFor) {
 
 /** Lance le verre liquide (une seule fois) ; waitFor : promesse à attendre (fin de l'intro). */
 export function initGlass(waitFor = Promise.resolve()) {
-  if (!layer || !wanted.matches || initGlass.started) return;
+  if (!layer || !wanted.matches || initGlass.started || !hardwareGL()) return;
   initGlass.started = true;
   start(waitFor).catch((error) => console.warn("liquidGL désactivé :", error));
 }
