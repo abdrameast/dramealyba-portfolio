@@ -1,7 +1,8 @@
 // Smoke test automatisé du site publié (dist/), sans dépendance npm.
 // Pilote un navigateur Chromium installé (Edge ou Chrome, en headless) via le
 // protocole DevTools, et rejoue le parcours de docs/INVENTAIRE-FONCTIONNEL.md
-// à 1440, 768, 390 et 360 px, plus deux passes « mouvement réduit » et « sans JS ».
+// à 1440, 768, 390 et 360 px (et la démo SysTrack en paysage 844 × 390), plus
+// deux passes « mouvement réduit » et « sans JS ».
 //
 //   npm run smoke                     → rapport en console (code 1 si ÉCHEC)
 //   npm run smoke -- --shots <dossier> → captures pleine page à 1440 et 390 px
@@ -26,6 +27,10 @@ const VIEWPORTS = [
   { name: "390", width: 390, height: 844, touch: true },
   { name: "360", width: 360, height: 740, touch: true }
 ];
+// Téléphone en paysage : la démo SysTrack (façade et plein écran) y est aussi vérifiée.
+const LANDSCAPE = { name: "844 paysage", width: 844, height: 390, touch: true, mobile: true };
+// Même condition que la façade « Lancer la démo » (portfolio-details.js).
+const phoneLike = (vp) => vp.touch && (vp.width < 768 || vp.height <= 540);
 const GALLERY_PAGES = ["portfolio-details.html", "portfolio-details-erp.html", "portfolio-details-borne.html"];
 const ALL_PAGES = ["index.html", ...GALLERY_PAGES, "portfolio-details-systrack.html"];
 
@@ -150,7 +155,7 @@ async function openPage(browser, url, viewport, { reduced = false, noJs = false 
   page.on("Log.entryAdded", (p) => { if (p.entry.level === "error") errors.push(p.entry.text); });
   page.on("Page.javascriptDialogOpening", () => page.send("Page.handleJavaScriptDialog", { accept: true }));
   await page.send("Emulation.setDeviceMetricsOverride", {
-    width: viewport.width, height: viewport.height, deviceScaleFactor: 1, mobile: viewport.touch && viewport.width < 768
+    width: viewport.width, height: viewport.height, deviceScaleFactor: 1, mobile: viewport.mobile ?? (viewport.touch && viewport.width < 768)
   });
   await page.send("Emulation.setTouchEmulationEnabled", viewport.touch ? { enabled: true, maxTouchPoints: 5 } : { enabled: false });
   await page.send("Emulation.setEmulatedMedia", {
@@ -532,6 +537,22 @@ async function checkSysTrack(browser, base, vp) {
     } else report(scope, "molette dans la démo", "INFO", "aucune zone défilante interne à cette largeur");
   }
 
+  // Façade « Lancer la démo » : au téléphone, la démo en ligne est un aperçu inerte
+  // et un toucher ouvre le plein écran existant ; ailleurs, la démo reste en ligne.
+  const phone = phoneLike(vp);
+  const f = await run(page, `const f = $(".demo-facade"); const app = $("#minitrack-app");
+    return { shown: shown(f), inert: app.inert, btn: f ? Math.round($(".demo-facade__btn").getBoundingClientRect().height) : 0 };`);
+  if (phone) {
+    expect(scope, "façade « Lancer la démo » affichée, démo en ligne inerte", f.shown && f.inert);
+    expect(scope, "façade : bouton ≥ 44 px", f.btn >= 44, `${f.btn} px`, "ÉCART");
+    await tap(page, ".demo-facade__btn", vp);
+    const l = await run(page, `const app = $("#minitrack-app"); await wait(150); return { full: app.classList.contains("is-full"), locked: document.body.classList.contains("mt-locked"),
+      inert: app.inert, focus: app.contains(document.activeElement) };`);
+    expect(scope, "façade : un toucher ouvre la démo en plein écran", l.full && l.locked && !l.inert, l.focus ? "focus dans la démo" : "focus hors de la démo");
+  } else {
+    expect(scope, "démo en ligne, sans façade (tablette et desktop)", !f.shown && !f.inert);
+  }
+
   const mt = (body) => run(page, `const app = $("#minitrack-app"); const q = (s) => app.querySelector(s); const qa = (s) => [...app.querySelectorAll(s)];
     const act = async (name, extra = "") => { const el = q('[data-act="' + name + '"]' + extra); if (!el) throw new Error("action absente : " + name + extra); el.click(); await wait(350); return el; };
     const toast = () => (q("[data-toasts]")?.textContent || "").trim(); const cart = () => Number(q("[data-cart-count]")?.textContent || 0);
@@ -577,31 +598,81 @@ async function checkSysTrack(browser, base, vp) {
   await step("thème clair/sombre", `const t0 = app.dataset.theme; await act("theme"); const t1 = app.dataset.theme; await act("theme");
     return { ok: t0 !== t1 && app.dataset.theme === t0, detail: t0 + " → " + t1 + " → " + app.dataset.theme };`);
 
-  // Plein écran (clic réel), recouvrement, Échap, sortie par le bouton
+  // Plein écran (clic réel), recouvrement, Échap, sortie par le bouton. Au téléphone,
+  // la démo est déjà en plein écran (ouverte par la façade).
   await run(page, `$('#minitrack-app [data-act="nav"][data-view="equipments"]').click(); await wait(300); return true;`);
-  await tap(page, '#minitrack-app [data-act="full"]', vp);
+  if (!phone) await tap(page, '#minitrack-app [data-act="full"]', vp);
   const fs = await run(page, `const app = $("#minitrack-app"); await wait(100); return { full: app.classList.contains("is-full"), locked: document.body.classList.contains("mt-locked"),
     lenisStopped: !document.documentElement.classList.contains("lenis") || document.documentElement.classList.contains("lenis-stopped"),
     covered: ["full", "theme", "reset", "cart-open", "project"].map((n) => [n, app.querySelector('[data-act="' + n + '"]')]).filter(([, e]) => e && e.getClientRects().length)
-      .map(([n, e]) => [n, hit(e)]).filter(([, h]) => !h.ok).map(([n, h]) => n + " (sous " + h.by + ")") };`);
+      .map(([n, e]) => [n, hit(e)]).filter(([, h]) => !h.ok).map(([n, h]) => n + " (sous " + h.by + ")"),
+    small: [...app.querySelectorAll(".mt-top button, .mt-nav__item, .mt-head__actions button")].filter(shown)
+      .map((e) => [e.dataset.act || e.className.split(" ")[0], e.getBoundingClientRect()]).filter(([, r]) => r.width < 43.5 || r.height < 43.5)
+      .map(([n, r]) => n + " " + Math.round(r.width) + "×" + Math.round(r.height)),
+    inputs: Math.min(...[...app.querySelectorAll("input, select, textarea")].filter(shown).map((i) => parseFloat(getComputedStyle(i).fontSize))),
+    tabbar: (() => { const s = app.querySelector(".mt-side").getBoundingClientRect(), m = app.querySelector(".mt-main").getBoundingClientRect(); return s.top >= m.bottom - 1; })(),
+    width: Math.round(app.getBoundingClientRect().width), sw: document.documentElement.scrollWidth };`);
   expect(scope, "plein écran : ouverture", fs.full && fs.locked);
   expect(scope, "plein écran : défilement fluide de la page arrêté", fs.lenisStopped);
   expect(scope, "plein écran : barre de la démo cliquable (rien par-dessus)", fs.covered.length === 0, fs.covered.join(", "));
+  if (vp.touch) {
+    expect(scope, "plein écran : cibles tactiles ≥ 44 px (barre du haut, navigation, actions)", fs.small.length === 0, fs.small.slice(0, 4).join(", "), "ÉCART");
+    expect(scope, "plein écran : champs ≥ 16 px (vue Équipements)", fs.inputs >= 16, `${fs.inputs} px`, "ÉCART");
+    expect(scope, "plein écran : occupe l'écran, sans défilement horizontal", fs.width === vp.width && fs.sw <= vp.width, `démo ${fs.width} px, page ${fs.sw} px`);
+  }
+  if (vp.width <= 480) {
+    expect(scope, "téléphone : navigation en barre d'onglets en bas", fs.tabbar);
+    const t = await run(page, `const app = $("#minitrack-app"); app.querySelector('[data-act="cart-add"]').click(); await wait(250);
+      const toast = app.querySelector("[data-toasts] > *"); const top = app.querySelector(".mt-top").getBoundingClientRect();
+      const r = toast ? toast.getBoundingClientRect() : null; app.querySelector('[data-act="cart-open"]').click(); await wait(300);
+      const clear = app.querySelector('[data-act="cart-clear"]'); if (clear) { clear.click(); await wait(300); }
+      if (app.querySelector("[data-drawer]").classList.contains("is-open")) { app.querySelector('[data-act="cart-close"]').click(); await wait(300); }
+      return r ? { ok: r.top >= top.bottom - 1, detail: "notification à " + Math.round(r.top) + " px, barre du haut jusqu'à " + Math.round(top.bottom) + " px" } : { ok: false, detail: "aucune notification" };`);
+    expect(scope, "téléphone : notifications sous la barre du haut (sortie jamais masquée)", t.ok, t.detail);
+  }
   const m0 = await run(page, `$('#minitrack-app [data-act="qr"]').click(); await wait(300); return $("#minitrack-app [data-modal]").classList.contains("is-open");`);
+  if (vp.width <= 480) {
+    const mb = await run(page, `const app = $("#minitrack-app"); const b = app.querySelector("[data-modal] .mt-modal__box").getBoundingClientRect();
+      const c = app.querySelector("[data-modal] .mt-modal__head .mt-btn--icon").getBoundingClientRect();
+      return { full: Math.round(b.width) >= ${vp.width} && Math.round(b.height) >= innerHeight - 1, close: Math.round(Math.min(c.width, c.height)), size: Math.round(b.width) + "×" + Math.round(b.height) };`);
+    expect(scope, "téléphone : modale plein écran, bouton fermer ≥ 44 px", mb.full && mb.close >= 44, `modale ${mb.size}, fermer ${mb.close} px`);
+  }
   await escape(page);
   const e1 = await run(page, `const app = $("#minitrack-app"); return { modal: app.querySelector("[data-modal]").classList.contains("is-open"), full: app.classList.contains("is-full") };`);
   expect(scope, "Échap ferme la modale (plein écran conservé)", m0 && !e1.modal && e1.full);
   const d0 = await run(page, `$('#minitrack-app [data-act="cart-open"]').click(); await wait(300); return $("#minitrack-app [data-drawer]").classList.contains("is-open");`);
+  if (vp.width <= 480) {
+    const db = await run(page, `await wait(350); const app = $("#minitrack-app"); const d = app.querySelector("[data-drawer]").getBoundingClientRect();
+      const c = app.querySelector('[data-drawer] [data-act="cart-close"]').getBoundingClientRect();
+      return { full: Math.round(d.left) <= 0 && Math.round(d.width) >= ${vp.width}, close: Math.round(Math.min(c.width, c.height)), size: Math.round(d.width) + "×" + Math.round(d.height) };`);
+    expect(scope, "téléphone : tiroir plein écran, bouton fermer ≥ 44 px", db.full && db.close >= 44, `tiroir ${db.size}, fermer ${db.close} px`);
+  }
   await escape(page);
   const e2 = await run(page, `return { drawer: $("#minitrack-app [data-drawer]").classList.contains("is-open"), full: $("#minitrack-app").classList.contains("is-full") };`);
   expect(scope, "Échap ferme le tiroir (plein écran conservé)", d0 && !e2.drawer && e2.full);
+  const hiddenDrawer = await run(page, `await wait(450); const d = $("#minitrack-app [data-drawer]"); d.querySelector("button")?.focus();
+    return getComputedStyle(d).visibility === "hidden" && !d.contains(document.activeElement);`);
+  expect(scope, "tiroir fermé hors d'atteinte du clavier (A17)", hiddenDrawer, "", "ÉCART");
   await escape(page);
   const e3 = await run(page, `return { full: $("#minitrack-app").classList.contains("is-full"), locked: document.body.classList.contains("mt-locked"),
     lenis: !document.documentElement.classList.contains("lenis-stopped") };`);
   expect(scope, "Échap quitte le plein écran et rend le défilement", !e3.full && !e3.locked && e3.lenis, e3.lenis ? "" : "Lenis encore arrêté");
-  const btn = await run(page, `const b = $('#minitrack-app [data-act="full"]'); b.click(); await wait(300); const inFull = $("#minitrack-app").classList.contains("is-full");
-    $('#minitrack-app [data-act="full"]').click(); await wait(300); return inFull && !$("#minitrack-app").classList.contains("is-full") && !document.body.classList.contains("mt-locked");`);
-  expect(scope, "plein écran : aller-retour par le bouton", btn);
+  const facadeBack = `const app = $("#minitrack-app"); return { full: app.classList.contains("is-full"), locked: document.body.classList.contains("mt-locked"),
+    facade: shown($(".demo-facade")), inert: app.inert, focus: document.activeElement === $(".demo-facade__btn") };`;
+  if (phone) {
+    const fb = await run(page, facadeBack);
+    expect(scope, "façade revenue après Échap, focus sur « Lancer la démo »", fb.facade && fb.inert && fb.focus);
+    // Aller-retour au doigt : façade → plein écran → bouton de sortie (Échap n'existe pas au téléphone).
+    await tap(page, ".demo-facade__btn", vp);
+    const inFull = await run(page, `await wait(150); return $("#minitrack-app").classList.contains("is-full");`);
+    await tap(page, '#minitrack-app [data-act="full"]', vp);
+    const out = await run(page, facadeBack);
+    expect(scope, "plein écran : aller-retour au doigt (façade, puis bouton de sortie)", inFull && !out.full && !out.locked && out.facade && out.inert && out.focus);
+  } else {
+    const btn = await run(page, `const b = $('#minitrack-app [data-act="full"]'); b.click(); await wait(300); const inFull = $("#minitrack-app").classList.contains("is-full");
+      $('#minitrack-app [data-act="full"]').click(); await wait(300); return inFull && !$("#minitrack-app").classList.contains("is-full") && !document.body.classList.contains("mt-locked");`);
+    expect(scope, "plein écran : aller-retour par le bouton", btn);
+  }
   await step("réinitialiser", `await act("nav", '[data-view="equipments"]'); await act("cart-add"); await act("reset"); await wait(300);
     return { ok: cart() === 0 && /réinitialis/i.test(toast()), detail: toast().slice(0, 70) };`);
   // Défilement instantané : en headless, un défilement « smooth » natif peut ne jamais démarrer.
@@ -710,6 +781,7 @@ try {
       for (const file of GALLERY_PAGES) await checkProject(browser, base, vp, file, { autoplay: vp.name === "1440" && file === GALLERY_PAGES[0] });
       await checkSysTrack(browser, base, vp);
     }
+    await checkSysTrack(browser, base, LANDSCAPE);
     for (const vp of [VIEWPORTS[0], VIEWPORTS[2]]) await checkReduced(browser, base, vp);
     for (const vp of [VIEWPORTS[0], VIEWPORTS[2]]) await checkNoJs(browser, base, vp);
     const count = (s) => results.filter((r) => r.status === s).length;
