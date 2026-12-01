@@ -13,6 +13,9 @@ import { lenis } from "./core/lenis.js";
 import "./core/nav.js";
 import "./core/cursor.js";
 import { arrival, landFallback, crossDocument } from "./core/transition.js";
+// Verre liquide de la nav (desktop), au repos du navigateur.
+import { initGlass } from "./core/glass.js";
+initGlass();
 
 (function () {
   "use strict";

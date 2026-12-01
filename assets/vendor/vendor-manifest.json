@@ -26,5 +26,12 @@
     "path": "assets/vendor/three-0.160.0/three.module.js",
     "source": "https://registry.npmjs.org/three/-/three-0.160.0.tgz",
     "sha256": "76dea8151bc9352aef3528b4262e249b2604f62543828328db978d060d61a495"
+  },
+  {
+    "package": "liquidGL",
+    "version": "3.0.0",
+    "path": "assets/vendor/liquidgl-3.0.0/liquidGL.js",
+    "source": "https://github.com/naughtyduk/liquidGL (scripts/liquidGL.js, v3.0.0)",
+    "sha256": "1025e58436096a8d66ba787fac840ebd2e211c29835cd4c356f4d268f58b8926"
   }
 ]

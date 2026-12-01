@@ -191,6 +191,18 @@ html.has-cursor .cursor--ring { display: grid; }
     border-radius 0.6s cubic-bezier(0.215, 0.61, 0.355, 1),
     background-color 0.4s, color 0.4s;
 }
+/* Verre liquide (core/glass.js, liquidGL) : calque décoratif vide sous le contenu de
+   la pilule. Affiché seulement quand la pilule existe et que liquidGL tourne ; il
+   remplace alors le verre CSS (fond translucide et flou). */
+.nav__inner { position: relative; }
+.nav__glass {
+  display: none;
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+  pointer-events: none;
+}
 .nav__start, .nav__end { display: flex; align-items: center; gap: 0.5rem; }
 .nav__end { justify-content: flex-end; }
 .nav .brand { color: var(--text-bold); white-space: nowrap; }
@@ -293,6 +305,15 @@ html.has-cursor .cursor--ring { display: grid; }
     background: var(--glass-bg);
     -webkit-backdrop-filter: blur(20px);
     backdrop-filter: blur(20px);
+  }
+  html.liquid-glass .nav.scrolled .nav__glass { display: block; }
+  /* Le verre de liquidGL teinte la réfraction sans pouvoir éclaircir un fond noir :
+     un voile tiré du verre du thème et un filet dessinent la pilule sur fond uni. */
+  html.liquid-glass .nav.scrolled .nav__inner {
+    background: color-mix(in srgb, var(--glass-bg) 35%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text-bold) 12%, transparent);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
   .nav__back, .nav__theme { display: inline-flex; }
 }

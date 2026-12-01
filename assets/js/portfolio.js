@@ -13,6 +13,9 @@ import "./core/cursor.js";
 import "./core/transition.js";
 // Intro du premier chargement : l'entrée du hero attend sa fin.
 import { introDone } from "./core/intro.js";
+// Verre liquide de la nav (desktop) : après l'intro, au repos du navigateur.
+import { initGlass } from "./core/glass.js";
+initGlass(introDone);
 
 (function () {
   "use strict";

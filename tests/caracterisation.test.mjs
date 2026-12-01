@@ -240,6 +240,23 @@ test("chaque ancre locale mène à un id existant (y compris entre pages)", asyn
   assert.match(await page(PAGES.home), /href="portfolio-details-systrack\.html#minitrack"/);
 });
 
+test("le verre liquide de la nav reste un calque décoratif chargé à la demande", async () => {
+  for (const name of Object.values(PAGES)) {
+    const list = tags(await page(name));
+    const inner = byClass(list, "nav__inner")[0];
+    const glass = byClass(list, "nav__glass");
+    assert.equal(glass.length, 1, `un calque .nav__glass sur ${name}`);
+    assert.equal(glass[0].attrs["aria-hidden"], "true", `.nav__glass aria-hidden sur ${name}`);
+    assert.ok(glass[0].index > inner.index, `.nav__glass dans la pilule sur ${name}`);
+    assert.ok(!list.some((t) => t.tag === "script" && /liquidGL/.test(t.attrs.src || "")), `liquidGL jamais chargé d'emblée sur ${name}`);
+  }
+  const glassJs = await readFile(path.join(dist, "assets/js/core/glass.js"), "utf8");
+  assert.match(glassJs, /vendor\/liquidgl-3\.0\.0\/liquidGL\.js/, "glass.js charge la copie vendorisée");
+  assert.match(glassJs, /window\.Worker = undefined/, "worker blob: neutralisé (CSP)");
+  assert.match(glassJs, /pointer: fine/, "desktop à pointeur fin seulement");
+  await access(path.join(dist, "assets/vendor/liquidgl-3.0.0/liquidGL.js"));
+});
+
 test("aucun tiret cadratin dans le site publié (pages, scripts, styles, hors bibliothèques)", async () => {
   const files = [...Object.values(PAGES)];
   for (const dir of ["assets/js", "assets/js/core", "assets/css"]) {
