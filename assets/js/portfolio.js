@@ -204,14 +204,14 @@ initGlass(introDone);
   });
 
   /* ------------------------------------------------------------ */
-  /*  Entrée du hero ; aucune apparition au défilement             */
+  /*  Scroll reveals + manifesto + skill bars (GSAP)              */
   /* ------------------------------------------------------------ */
   if (hasGSAP && window.ScrollTrigger && !reduced) {
     gsap.registerPlugin(ScrollTrigger);
     document.documentElement.classList.add("anim");
 
-    // Primitives partagées (core/motion.js) : blocs, médias et titres sont
-    // visibles d'emblée ; seul l'état final (.is-revealed) est posé.
+    // Primitives partagées (core/motion.js) : montée des blocs [data-reveal],
+    // MaskReveal [data-mask], titres montant ligne par ligne [data-split].
     revealBlocks($$("[data-reveal]"));
     initMasks($$("[data-mask]"));
     initSplits($$("[data-split]"));
@@ -227,12 +227,31 @@ initGlass(introDone);
       }));
     }
 
-  }
-  // Barres et manifeste : rien n'apparaît au défilement, ils sont posés d'emblée.
-  $$(".bar__fill").forEach((f) => (f.style.width = (f.dataset.pct || 0) + "%"));
-  setupManifesto();
+    // skill bars fill on scroll
+    $$(".bar__fill").forEach((fill) => {
+      ScrollTrigger.create({
+        trigger: fill, start: "top 92%", once: true,
+        onEnter: () => { fill.style.width = (fill.dataset.pct || 0) + "%"; },
+      });
+    });
 
-  function setupManifesto() {
+    // section heading parallax (subtle)
+    $$(".section-head__title").forEach((t) => {
+      gsap.to(t, {
+        yPercent: -8, ease: "none",
+        scrollTrigger: { trigger: t, start: "top bottom", end: "bottom top", scrub: true },
+      });
+    });
+
+    // manifesto word highlight (pinned)
+    setupManifesto(true);
+  } else {
+    // No GSAP / reduced motion → fill bars immediately, plain manifesto
+    $$(".bar__fill").forEach((f) => (f.style.width = (f.dataset.pct || 0) + "%"));
+    setupManifesto(false);
+  }
+
+  function setupManifesto(animate) {
     const el = $("#manifesto-text");
     if (!el) return;
     // Split into word spans (preserve the .accent marker)
@@ -261,7 +280,18 @@ initGlass(introDone);
       spans.push(s);
     });
 
-    spans.forEach((s) => s.classList.add("lit"));
+    if (!animate) { spans.forEach((s) => s.classList.add("lit")); return; }
+
+    ScrollTrigger.create({
+      trigger: el,
+      start: "top 75%",
+      end: "bottom 55%",
+      scrub: true,
+      onUpdate: (self) => {
+        const lit = Math.round(self.progress * spans.length);
+        spans.forEach((s, i) => s.classList.toggle("lit", i < lit));
+      },
+    });
   }
 
   /* ------------------------------------------------------------ */

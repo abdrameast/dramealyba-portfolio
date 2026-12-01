@@ -433,7 +433,7 @@ async function checkHome(browser, base, vp) {
       blocksNeutral: $$("[data-reveal]").filter((e) => e.getClientRects().length && e.classList.contains("is-revealed")
         && (!/translate|matrix/.test(e.style.transform) || window.gsap?.getTweensOf(e).some((t) => t.scrollTrigger))).length };`);
   expect(scope, "MaskReveal : masques révélés puis neutres (ni clip-path ni transform)", p.masks > 0 && p.neutral === p.masks, `${p.neutral}/${p.masks}`);
-  expect(scope, "titres [data-split] : HTML d'origine intact, sans découpe", p.splits > 0 && p.lines === 0 && p.restored === p.splits, `${p.restored}/${p.splits} restaurés, ${p.lines} lignes restantes`);
+  expect(scope, "titres [data-split] : montée jouée et HTML d'origine restauré", p.splits > 0 && p.lines === 0 && p.restored === p.splits, `${p.restored}/${p.splits} restaurés, ${p.lines} lignes restantes`);
   expect(scope, "blocs [data-reveal] révélés puis neutres", p.blocksNeutral === p.blocks, `${p.blocksNeutral}/${p.blocks}`);
   await overflowCheck(scope, page, vp, "aucun défilement horizontal (après révélations)");
   expect(scope, "bouton retour en haut affiché", s1.top);

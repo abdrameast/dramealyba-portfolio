@@ -42,9 +42,17 @@ html.lenis body { height: auto; }
 }
 
 /* ------------------------------------------------------------------ */
-/*  Blocs [data-reveal] : aucune apparition au défilement, le contenu  */
-/*  est visible d'emblée (core/motion.js pose seulement .is-revealed). */
+/*  Montée des blocs [data-reveal] (core/motion.js → revealBlocks)     */
+/*  Décalage horizontal (left / right) réservé aux écrans larges :     */
+/*  sur mobile, il élargissait la page avant la révélation (A4).       */
 /* ------------------------------------------------------------------ */
+html.anim [data-reveal] { opacity: 0; transform: translateY(90px); }
+html.anim [data-reveal="scale"] { transform: scale(0.94); }
+@media (min-width: 1024px) {
+  html.anim [data-reveal="left"] { transform: translateX(-40px); }
+  html.anim [data-reveal="right"] { transform: translateX(40px); }
+}
+html.anim [data-reveal].is-revealed { opacity: 1; transform: none; }
 
 /* ------------------------------------------------------------------ */
 /*  MaskReveal [data-mask] > .mask__inner (core/motion.js → maskReveal) */
@@ -52,15 +60,15 @@ html.lenis body { height: auto; }
 /*  possible) ; l'intérieur part de scale(1.3), comme une caméra qui   */
 /*  se pose. À la fin, .is-revealed rend l'élément neutre : plus de    */
 /*  clip-path ni de transform.                                         */
-/*  Variantes : "angled" (visuel héros des pages projets, joué à       */
-/*  l'arrivée) ; "row" et "cross" (au survol d'un [data-mask-hover],   */
+/*  Variantes : "" (défaut), "card", "angled" (déclenchées au          */
+/*  défilement) ; "row" et "cross" (au survol d'un [data-mask-hover],  */
 /*  desktop à pointeur fin uniquement, visibles d'office au toucher).  */
 /* ------------------------------------------------------------------ */
 .mask__inner { display: block; }
 
 /* États de départ seulement tant que .is-revealed n'est pas posée : une
    fois révélé, l'élément retrouve son rendu naturel. */
-html.pd-anim [data-mask]:not([data-mask="row"], [data-mask="cross"], .is-revealed) {
+:is(html.anim, html.pd-anim) [data-mask]:not([data-mask="row"], [data-mask="cross"], .is-revealed) {
   --left-y: 100%;
   --right-y: 100%;
   clip-path: polygon(0 var(--left-y), 100% var(--right-y), 100% 100%, 0 100%);
@@ -68,8 +76,9 @@ html.pd-anim [data-mask]:not([data-mask="row"], [data-mask="cross"], .is-reveale
      overflow, l'image à scale(1.2) élargissait la page sur mobile. */
   overflow: hidden;
 }
-html.pd-anim [data-mask]:not([data-mask="row"], [data-mask="cross"], .is-revealed) > .mask__inner { transform: scale(1.3); }
-html.pd-anim [data-mask]:not([data-mask="row"], [data-mask="cross"], .is-revealed) [data-mask-caption] { opacity: 0; }
+:is(html.anim, html.pd-anim) [data-mask]:not([data-mask="row"], [data-mask="cross"], .is-revealed) > .mask__inner { transform: scale(1.3); }
+:is(html.anim, html.pd-anim) [data-mask="card"]:not(.is-revealed) > .mask__inner { transform: scale(1.2); }
+:is(html.anim, html.pd-anim) [data-mask]:not([data-mask="row"], [data-mask="cross"], .is-revealed) [data-mask-caption] { opacity: 0; }
 
 @media (hover: hover) and (pointer: fine) {
   /* Survol de ligne : 0,6 s à l'entrée, 0,3 s à la sortie. */
@@ -107,6 +116,32 @@ html.pd-anim [data-mask]:not([data-mask="row"], [data-mask="cross"], .is-reveale
   }
 }
 
+/* ------------------------------------------------------------------ */
+/*  Montée des titres [data-split] (core/motion.js → textRise)         */
+/*  Lignes posées par le découpeur maison, puis le HTML d'origine est  */
+/*  restauré à la fin de l'animation. Lignes aria-hidden : une copie   */
+/*  du texte (.split-sr) reste lue par les lecteurs d'écran.           */
+/* ------------------------------------------------------------------ */
+.split-line {
+  display: block;
+  overflow: hidden;
+  /* Marge pour les jambages (g, p, j) sans décaler la mise en page. */
+  padding-bottom: 0.12em;
+  margin-bottom: -0.12em;
+}
+.split-line__inner { display: block; }
+.split-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+:is(html.anim, html.pd-anim) [data-split] .split-line__inner { transform: translateY(100%); }
 
 
 /* ------------------------------------------------------------------ */
@@ -281,7 +316,9 @@ html.intro-play .hero__canvas { animation: intro-canvas 0.75s var(--intro-ease) 
 /* ------------------------------------------------------------------ */
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  :is(html.anim, html.pd-anim) [data-mask] > .mask__inner { opacity: 1 !important; transform: none !important; }
+  html.anim [data-reveal],
+  :is(html.anim, html.pd-anim) [data-mask] > .mask__inner,
+  :is(html.anim, html.pd-anim) [data-split] .split-line__inner { opacity: 1 !important; transform: none !important; }
   :is(html.anim, html.pd-anim) [data-mask] { clip-path: none !important; }
   /* Intro : jamais en mouvement réduit (core/intro-gate.js ne la lance déjà pas). */
   .intro { display: none !important; }
