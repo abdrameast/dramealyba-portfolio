@@ -199,9 +199,26 @@ test("chaque page garde ses métadonnées SEO de base", async () => {
     assert.match(html, /<meta\s+name="description"\s+content="[^"]{30,}"/, `description sur ${name}`);
     assert.ok(tags(html).filter((t) => t.tag === "img").every((t) => "alt" in t.attrs), `alt sur ${name}`);
   }
-  const home = await page(PAGES.home);
-  for (const meta of ['name="keywords"', 'property="og:title"', 'property="og:description"', 'property="og:image"']) {
-    assert.ok(home.includes(meta), `${meta} sur l'accueil`);
+  // Phase 9 (A14) : partage complet, image locale 1200 × 630 en URL absolue, thème de l'interface.
+  const SITE = "https://myportfolio-six-indol.vercel.app";
+  const sitemap = await readFile(path.join(dist, "sitemap.xml"), "utf8");
+  assert.match(await readFile(path.join(dist, "robots.txt"), "utf8"), new RegExp(`Sitemap: ${SITE}/sitemap\\.xml`), "robots.txt pointe vers le plan du site");
+  for (const name of Object.values(PAGES)) {
+    const html = await page(name);
+    const meta = (key) => html.match(new RegExp(`<meta (?:name|property)="${key}" content="([^"]*)"`))?.[1];
+    for (const key of ["keywords", "og:title", "og:description", "og:type", "og:url", "og:image", "og:image:alt", "twitter:card"]) {
+      assert.ok(meta(key)?.length > 0, `${key} sur ${name}`);
+    }
+    const url = name === PAGES.home ? `${SITE}/` : `${SITE}/${name}`;
+    assert.ok(html.includes(`<link rel="canonical" href="${url}" />`) && meta("og:url") === url, `URL canonique sur ${name}`);
+    assert.ok(sitemap.includes(`<loc>${url}</loc>`), `${name} dans sitemap.xml`);
+    const image = meta("og:image");
+    assert.ok(image.startsWith(`${SITE}/assets/img/og/`) && image.endsWith(".jpg"), `og:image absolue et locale sur ${name}`);
+    const jpeg = await readFile(path.join(dist, image.slice(SITE.length + 1)));
+    const sof = jpeg.indexOf(Buffer.from([0xff, 0xc0]));
+    assert.ok(sof > 0 && jpeg.readUInt16BE(sof + 7) === 1200 && jpeg.readUInt16BE(sof + 5) === 630, `${image} en 1200 × 630`);
+    assert.ok(html.includes('<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />')
+      && html.includes('<meta name="theme-color" content="#f3f1ea" media="(prefers-color-scheme: light)" />'), `theme-color sur ${name}`);
   }
 });
 

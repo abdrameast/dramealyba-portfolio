@@ -31,10 +31,14 @@ export function getTheme() {
   return root.classList.contains("light") ? "light" : "dark";
 }
 
+// Couleur de l'interface du navigateur (barre d'adresse mobile) : suit le thème choisi.
+const THEME_COLOR = { dark: "#000000", light: "#f3f1ea" };
+
 export function setTheme(theme, { persist = true } = {}) {
   const next = theme === "light" ? "light" : "dark";
   root.classList.toggle("light", next === "light");
   root.classList.toggle("dark", next === "dark");
+  document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => meta.setAttribute("content", THEME_COLOR[next]));
   if (persist) {
     try { window.localStorage.setItem(KEY, next); } catch { /* choix non mémorisé */ }
   }
