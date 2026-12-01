@@ -276,6 +276,21 @@ test("le cadre de MiniTrack ne piège pas le plein écran de la démo", async ()
   }
 });
 
+test("MiniTrack garde ses correctifs mobiles (champs 16 px, zones sûres, modale et tiroir plein écran)", async () => {
+  const css = (await readFile(path.join(dist, "assets/css/minitrack.css"), "utf8"));
+  const rules = await cssRules("assets/css/minitrack.css");
+  const has = (pattern, prop) => rules.some(([s, b]) => pattern.test(s) && prop.test(b));
+  assert.ok(has(/^\.mt input$/, /font-size\s*:\s*16px/), ".mt input { font-size: 16px } (pas de zoom iOS)");
+  assert.ok(has(/^\.mt select$/, /font-size\s*:\s*16px/), ".mt select { font-size: 16px }");
+  assert.ok(has(/^\.mt\.is-full$/, /padding\s*:[^;]*env\(safe-area-inset-top\)/), ".mt.is-full dans les zones sûres");
+  assert.ok(has(/^\.mt\.is-full \.mt-shell$/, /100dvh\s*-\s*env\(safe-area-inset-top\)/), "coque plein écran en 100dvh moins les zones sûres");
+  assert.match(css, /@container \(max-width: 480px\)/, "mise en page téléphone (≤ 480 px)");
+  assert.ok(has(/^\.mt-modal__box$/, /height\s*:\s*100%/), "modale plein écran sous 480 px");
+  assert.ok(has(/^\.mt-drawer$/, /width\s*:\s*100%/), "tiroir plein écran sous 480 px");
+  assert.ok(has(/\.mt-modal__head \.mt-btn--icon$/, /width\s*:\s*44px/), "bouton fermer de 44 px");
+  assert.match(css, /\/\* mobile/, "correctifs commentés /* mobile */");
+});
+
 test("les primitives d'animation sont posées sur un DOM valide, et jamais autour de la démo", async () => {
   const VARIANTS = new Set(["", "card", "angled", "row", "cross"]);
   for (const name of Object.values(PAGES)) {
