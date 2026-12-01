@@ -168,6 +168,15 @@ test("la page SysTrack garde la démo MiniTrack, son ancre et sa notice", async 
   assert.match(html, /<noscript>[\s\S]+?<\/noscript>/);
   assert.ok(list.some((t) => t.tag === "script" && t.attrs.type === "module" && t.attrs.src === "assets/js/minitrack.js"));
   assert.ok(list.some((t) => t.tag === "link" && t.attrs.href === "assets/css/minitrack.css"));
+  // Façade « Lancer la démo » (téléphones) : sœur de #minitrack-app dans .demo-stage,
+  // cachée sans JS, avec un vrai bouton qui ouvre le plein écran existant.
+  assert.match(html, /<div class="demo-stage">\s*(?:<!--[\s\S]*?-->\s*)*<div class="mt" id="minitrack-app"[^>]*><\/div>\s*(?:<!--[\s\S]*?-->\s*)*<div class="demo-facade" hidden>/,
+    ".demo-facade[hidden] juste après #minitrack-app, dans .demo-stage");
+  const launch = byClass(list, "demo-facade__btn");
+  assert.equal(launch.length, 1, ".demo-facade__btn");
+  assert.equal(launch[0].tag, "button");
+  assert.equal(launch[0].attrs.type, "button");
+  assert.match(html, /class="demo-facade__btn"[^>]*>[\s\S]*?Lancer la démo<\/button>/);
 });
 
 test("chaque page autorise le zoom et garde un viewport mobile correct", async () => {
@@ -253,7 +262,7 @@ test("les messages du formulaire restent masqués tant que le JS ne les affiche 
 test("le cadre de MiniTrack ne piège pas le plein écran de la démo", async () => {
   // Ancêtres de #minitrack-app : un contexte d'empilement ou un bloc conteneur ici
   // enferme .mt.is-full (position: fixed; z-index: 9999) sous la nav fixe.
-  const frame = /(^|\s)\.(demo-band|demo-wrap|demo-stage)$/;
+  const frame = /(^|\s)\.(demo-band|demo-wrap|demo-stage)(?:\.[\w-]+)*$/;
   const forbidden = /(?:^|;)\s*(transform|filter|backdrop-filter|perspective|clip-path|will-change|contain|mix-blend-mode|z-index)\s*:/;
   for (const sheet of ["assets/css/portfolio.css", "assets/css/portfolio-details.css", "assets/css/motion.css", "assets/css/tokens.css"]) {
     const rules = await cssRules(sheet);

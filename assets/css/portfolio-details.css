@@ -438,6 +438,56 @@ body.mt-locked .demo-band { isolation: auto; }
 }
 .demo-tour span i { color: var(--accent); }
 .demo-stage { position: relative; }
+/* Façade « Lancer la démo » (téléphones, posée par portfolio-details.js) :
+   la démo en ligne devient un aperçu inerte et le bouton ouvre le plein écran
+   existant de MiniTrack. Aucun transform, filter ni z-index sur le cadre :
+   la façade est une sœur de #minitrack-app, peinte au-dessus par l'ordre du
+   DOM. Le plein écran (position: fixed) n'est pas rogné par overflow. */
+.demo-stage.has-facade {
+  max-height: min(32rem, 68svh);
+  overflow: hidden;
+  border-radius: 20px;
+}
+.demo-facade {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: end center;
+  justify-items: center;
+  gap: 0.85rem;
+  padding: 2rem max(1.25rem, env(safe-area-inset-left)) 2.25rem;
+  text-align: center;
+  cursor: pointer;
+  background:
+    linear-gradient(180deg, rgba(0, 0, 0, 0.1) 0%, rgba(0, 0, 0, 0.55) 45%, var(--bg) 96%);
+}
+.demo-facade[hidden] { display: none; }
+.demo-facade__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6em;
+  min-height: 3.25rem;
+  padding: 0 1.75rem;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  color: #fff;
+  font: 500 1.0625rem/1 var(--font-sans);
+  box-shadow: 0 18px 40px -18px var(--accent);
+  cursor: pointer;
+  transition: transform var(--dur-micro) var(--ease-out);
+}
+.demo-facade__btn i { font-size: 1.35em; }
+.demo-facade__btn:active { transform: scale(0.97); }
+.demo-facade__btn:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+.demo-facade__hint {
+  max-width: 30ch;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.82);
+}
+.demo-facade__hint i { color: #fff; }
 .demo-caption {
   display: flex;
   flex-wrap: wrap;

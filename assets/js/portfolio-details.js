@@ -105,6 +105,63 @@ import { arrival, landFallback, crossDocument } from "./core/transition.js";
     initSplits($$("[data-split]"));
   }
 
+  /* Façade « Lancer la démo » (MiniTrack, téléphones) --------------
+     Sur petit écran, la démo en ligne est un îlot défilant dans une page
+     défilante. La façade la remplace par un aperçu inerte dont le bouton
+     déclenche le plein écran existant ([data-act="full"]) ; la logique de
+     minitrack.js n'est pas touchée. Le mode en ligne reste sur tablette et
+     desktop. --------------------------------------------------------- */
+  const facade = $(".demo-facade");
+  const app = $("#minitrack-app");
+  if (facade && app) {
+    const stage = facade.parentElement;
+    const launchBtn = $(".demo-facade__btn", facade);
+    const phone = window.matchMedia("(max-width: 767.98px), (pointer: coarse) and (max-height: 540px)");
+    const fullBtn = () => app.querySelector('[data-act="full"]');
+    const isFull = () => app.classList.contains("is-full");
+    let active = false;
+
+    const apply = (want) => {
+      active = want;
+      facade.hidden = !want;
+      stage.classList.toggle("has-facade", want);
+      app.inert = want;
+    };
+    const wanted = () => phone.matches && !!fullBtn();
+    const sync = () => {
+      if (isFull()) return; // réévalué à la sortie du plein écran
+      if (wanted() !== active) apply(!active);
+    };
+
+    const launch = () => {
+      const btn = fullBtn();
+      if (!btn || isFull()) return;
+      app.inert = false;
+      btn.click();
+      btn.focus({ preventScroll: true });
+    };
+    facade.addEventListener("click", launch);
+
+    // Montage de MiniTrack (enfants de la racine) et entrée/sortie du plein
+    // écran (classe .is-full posée par minitrack.js, bouton ou Échap).
+    let wasFull = false;
+    new MutationObserver(() => {
+      const full = isFull();
+      if (full) app.inert = false;
+      if (wasFull && !full) {
+        const el = document.activeElement;
+        const focusLost = !el || el === document.body || app.contains(el);
+        apply(wanted());
+        if (active && focusLost) launchBtn.focus({ preventScroll: true });
+      }
+      wasFull = full;
+      sync();
+    }).observe(app, { childList: true, attributes: true, attributeFilter: ["class"] });
+
+    phone.addEventListener("change", sync);
+    sync();
+  }
+
   /* Windowed gallery (une ou plusieurs par page) ------------------- */
   $$("[data-gallery]").forEach((gallery) => {
     const slides = $$(".pd-window__body img", gallery);

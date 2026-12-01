@@ -188,6 +188,12 @@
           <div class="demo-stage">
             <!-- L'application de démonstration est injectée ici par minitrack.js -->
             <div class="mt" id="minitrack-app" data-theme="dark" data-lenis-prevent role="application" aria-label="MiniTrack — démonstration interactive de SysTrack"></div>
+            <!-- Façade (téléphones, JS uniquement) : ouvre la démo en plein écran
+                 pour que la page ne reste jamais piégée dans la démo. -->
+            <div class="demo-facade" hidden>
+              <button type="button" class="demo-facade__btn"><i class="bi bi-play-fill" aria-hidden="true"></i> Lancer la démo</button>
+              <p class="demo-facade__hint">Plein écran. Pour revenir à la page, touchez <i class="bi bi-fullscreen-exit" aria-hidden="true"></i> <span class="sr-only">le bouton de sortie du plein écran</span> en haut à droite.</p>
+            </div>
           </div>
 
           <div class="demo-caption">
