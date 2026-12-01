@@ -177,6 +177,7 @@ test("chaque page autorise le zoom et garde un viewport mobile correct", async (
     const content = metas[0].attrs.content.replace(/\s+/g, "");
     assert.match(content, /width=device-width/, name);
     assert.match(content, /initial-scale=1/, name);
+    assert.match(content, /viewport-fit=cover/, `${name} : viewport-fit=cover (zones sûres)`);
     assert.doesNotMatch(content, /user-scalable=(no|0)|maximum-scale=1(?:\.0)?(?:,|$)/, name);
   }
 });
