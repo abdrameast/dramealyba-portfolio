@@ -96,7 +96,7 @@ import { introDone } from "./core/intro.js";
     const words = [
       "Développeur full-stack",
       "Ingénieur logiciel en apprentissage",
-      "Étudiant en BTS SIO",
+      "Étudiant en Licence Informatique",
       "Créateur de solutions numériques",
     ];
     let wi = 0, ci = words[0].length, deleting = false;
