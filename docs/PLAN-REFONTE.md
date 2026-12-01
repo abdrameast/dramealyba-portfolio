@@ -250,6 +250,32 @@ Partout ailleurs, `[data-reveal]` passe à la nouvelle implémentation. Les vari
 | `minitrack.css` (`/* mobile */` seulement) | `@container (max-width: 480px)` : barre latérale en icônes ou en onglets bas, filtres sur une colonne, colonnes secondaires masquées (`.mt-hide-sm`). Champs à 16 px (**A5**, 13 px aujourd'hui). Modale et tiroir en plein écran sous 480 px (`inset: 0`, `100dvh`, zones sûres, fermeture de 44 px). Zones sûres sur le plein écran. Toasts en haut, hors de la zone des actions. |
 | Validation | Checklist MiniTrack complète en desktop **et** mobile. Exports CSV ouverts sur iOS et Android : comportement noté dans l'inventaire. |
 
+**Livré en phase 7** :
+- **Façade « ▶ Lancer la démo »** (`portfolio-details-systrack.html`, `portfolio-details.css`, `portfolio-details.js`) :
+  - placée dans `.demo-stage`, à côté de `#minitrack-app` (jamais autour), cachée sans JS ;
+  - active sur téléphone (`max-width: 767.98px`, ou pointeur tactile et hauteur ≤ 540 px pour le paysage) ;
+  - la démo en ligne devient un aperçu `inert` rogné (`.demo-stage.has-facade`, `overflow: hidden`, sans `transform`, `filter` ni `z-index`) ;
+  - un toucher déclenche le bouton existant `[data-act="full"]`, puis le focus passe au bouton de sortie ;
+  - à la sortie (bouton ou Échap), la façade revient et reprend le focus ;
+  - tablette et desktop : démo en ligne, inchangée.
+- **`minitrack.css`** (`/* mobile */`, logique de `minitrack.js` intacte) :
+  - plein écran dans les zones sûres : `padding: env(safe-area-inset-*)`, coque en `100dvh` moins les zones sûres, tiroir et notifications décalés ;
+  - champs à 16 px sous 768 px et au doigt (**A5**) ;
+  - cibles de 44 px au doigt (`pointer: coarse`) : boutons, champs, pagination, navigation, compte ;
+  - sous 480 px (`@container`) : barre latérale en **onglets en bas** (libellés conservés dans `title`), filtres sur une colonne, sélecteur de projet extensible, **modale et tiroir plein écran** avec un bouton fermer de 44 px, notifications sous la barre du haut ;
+  - tablette au doigt : le sélecteur de projet rétrécit et le nom du compte est masqué, pour que rien ne passe sous le bouton panier ;
+  - défilement interne contenu en plein écran (`overscroll-behavior: contain`), pas en ligne ;
+  - **A17** : tiroir fermé masqué après sa transition (`visibility`), donc hors d'atteinte du clavier et des lecteurs d'écran.
+- **`viewport-fit=cover`** sur les 5 pages (part viewport de **A14**).
+- **Tests** : façade (structure, cachée sans JS, vrai bouton), `viewport-fit=cover`, correctifs mobiles de `minitrack.css`, cadre de la démo sans contexte d'empilement (y compris ses états, comme `.has-facade`).
+- **Smoke** : façade au doigt, plein écran au téléphone (cibles, champs, onglets, modale, tiroir, notifications), A17, et toute la démo en **paysage 844 × 390**.
+
+**Arbitrages** :
+- **Notifications** : sous 480 px, elles s'affichent sous la barre du haut, sur toute la largeur. Elles ne couvrent jamais la sortie du plein écran, le bouton fermer ni les boutons du bas. Elles peuvent passer quelques secondes sur le haut du contenu. Elles laissent passer les touchers (`pointer-events: none`, d'origine).
+- **Paysage** : en plein écran à 844 × 390, la barre latérale reste complète (la démo fait plus de 720 px de large). Sa liste défile en interne.
+- **Exports CSV sur iOS** : non vérifiables en headless. `minitrack.js` révoque l'URL du Blob 400 ms après le clic. Si Safari attend la confirmation de l'utilisateur plus longtemps, le téléchargement peut échouer. Corriger demanderait de modifier `minitrack.js`, donc ton accord. À tester sur un vrai iPhone.
+- **A17** : corrigé dans `minitrack.css`, par le CSS seul, comme prévu.
+
 ---
 
 ## 8. Intro (phase 8)
@@ -310,6 +336,6 @@ Libellés accessibles « PDF · 77 Ko ». Jamais d'`<iframe>`, d'`<object>` ni d
 | 4. Habillage ✅ | `core/nav.js`, `core/theme.js`, `core/cursor.js`, `nojs.css`, `portfolio.css`, `portfolio-details.css`, les 5 pages (nav, menu, curseur) | A6 (nav et menu), A7, A8, A15 (nav, curseur) | Nav, menu, curseur, thème, desktop et mobile |
 | 5. Accueil ✅ | `index.html`, `portfolio.css` (réécrit), `portfolio-legacy.css`, `tokens.css`, `portfolio.js`, `hero3d.js`, `core/nav.js`, `assets/cv/`, `build.mjs`, `preview.mjs`, les 5 pages (CV) | A5 (formulaire), A6, A9, A10, A11, A13, A16 | Test CV vert ; envoi Formspree réel à faire avec ton accord |
 | 6. Projets ✅ | 4 pages, `portfolio-details.css` (réécrit), `portfolio-details.js`, `core/transition.js`, `core/nav.js`, `motion.css`, `tokens.css`, `index.html` (transitions) ; `portfolio-legacy.css` supprimé | A3, A15 (galerie) | Gabarit, galeries, transitions et repli |
-| 7. SysTrack | Cadre `.demo-*`, `minitrack.css` (`/* mobile */`), les 5 pages (`viewport-fit=cover`) | A5 (MiniTrack), A17, viewport de A14 | Checklist MiniTrack complète, desktop et mobile |
+| 7. SysTrack ✅ | Cadre `.demo-*` et façade (`portfolio-details-systrack.html`, `portfolio-details.css`, `portfolio-details.js`), `minitrack.css` (`/* mobile */`), les 5 pages (`viewport-fit=cover`) | A5 (MiniTrack), A17, viewport de A14 | Checklist MiniTrack complète, desktop et mobile |
 | 8. Intro | `index.html`, `core/intro.js`, `motion.css` | — | ≤ 2 s, une fois par session |
 | 9. Finitions | Partout | A11 (lien d'évitement), A14 | Lighthouse mobile : Perf ≥ 85, A11y ≥ 95, CLS < 0,05, LCP < 2,5 s ; vrais appareils |

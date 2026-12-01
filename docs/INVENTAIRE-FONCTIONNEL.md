@@ -10,6 +10,7 @@ Référence de non-régression de la refonte « metalab ». Chaque fonctionnalit
 - **Après la phase 4** : 22 tests, dont 21 verts et 1 `todo`.
 - **Après la phase 5** : 22 tests, **tous verts** (le test du CV compris, plus aucun `todo`).
 - **Après la phase 6** : 23 tests, tous verts.
+- **Après la phase 7** : 24 tests, tous verts.
 - Les anomalies constatées avant refonte sont listées à la fin du document (section 5), avec la phase où elles seront traitées.
 
 ---
@@ -76,10 +77,11 @@ Le smoke test **ne contacte jamais Formspree** : il intercepte la requête et si
 | **Ancre de la démo** | `#minitrack` (section `.demo-band`), lien de l'accueil `portfolio-details-systrack.html#minitrack` | Arrive exactement sur la démo. |
 | **Conteneur de la démo** | `#minitrack-app.mt[data-theme][data-lenis-prevent][role=application]`, injection par `root.innerHTML` (module), `<noscript>`, notice « Démonstration locale, **sans connexion**. » | La démo garde son propre design et ses 22 jetons `--mt-*`. `.demo-notice` (fin de `minitrack.css`) utilise le jeton **du site** `--line`. |
 | **Actions** (délégation `data-act`) | `nav` + `data-view` (8 vues), `project`, `cart-open/close/add/inc/dec/set/del/clear/checkout/confirm`, `kit-deploy`, `prep-open/fill/status/close`, `rma-new/create/next/del`, `eq-search` et filtres `eq-*`, `qr`, `export-eq`, `export-mov`, `export-audit`, `theme`, `full`, `reset`, `collapse`, `modal-close` | — |
-| **Calques** | `[data-modal]` (`.is-open`), `[data-drawer]` (`.is-open`), `[data-scrim]`, `[data-toasts]`, `[data-cart-count]` | Échap, géré au niveau `document`, ferme la modale, puis le tiroir, puis le plein écran. |
-| **Plein écran** | `.mt.is-full` (`position: fixed; inset: 0; z-index: 9999`), `body.mt-locked` (`overflow: hidden`), coque en `100dvh` | ⚠️ Voir l'anomalie A1. |
+| **Calques** | `[data-modal]` (`.is-open`), `[data-drawer]` (`.is-open`), `[data-scrim]`, `[data-toasts]`, `[data-cart-count]` | Échap, géré au niveau `document`, ferme la modale, puis le tiroir, puis le plein écran. Le tiroir fermé est masqué après sa transition (A17). Sous 480 px : modale et tiroir en plein écran, bouton fermer de 44 px, notifications sous la barre du haut. |
+| **Plein écran** | `.mt.is-full` (`position: fixed; inset: 0; z-index: 9999`), `body.mt-locked` (`overflow: hidden`), coque en `100dvh` moins les zones sûres | A1 corrigée. Zones sûres (`env(safe-area-inset-*)`) sur la démo, le tiroir et la modale ; défilement interne contenu (`overscroll-behavior`). |
+| **Façade « Lancer la démo »** (phase 7) | `.demo-facade[hidden]` et `.demo-facade__btn` dans `.demo-stage`, sœurs de `#minitrack-app` ; `.demo-stage.has-facade` ; `portfolio-details.js` | Téléphones seulement (`max-width: 767.98px`, ou pointeur tactile et hauteur ≤ 540 px) : la démo en ligne devient un aperçu `inert` et un toucher déclenche le plein écran existant (`[data-act="full"]`). À la sortie (bouton ou Échap), la façade revient et reprend le focus. Sans JS : cachée. Tablette et desktop : démo en ligne. |
 | **Exports CSV** | `serializeCSV` (testé), `downloadCSV` (Blob + `URL.createObjectURL`), type `text/csv;charset=utf-8` | 3 exports : équipements, mouvements, audit. Séparateur `;`, lignes en CRLF, formules neutralisées. |
-| **Adaptatif** | container queries sur `.mt` (1020 px, 720 px), `.mt-hide-md`, `.mt-hide-sm`, police de base 14 px, coque en `clamp(620px, 82vh, 860px)` | — |
+| **Adaptatif** | container queries sur `.mt` (1020 px, 720 px, **480 px**), `.mt-hide-md`, `.mt-hide-sm`, police de base 14 px, coque en `clamp(620px, 82vh, 860px)` | Phase 7 (`/* mobile */`) : sous 480 px, barre latérale en **onglets en bas** (libellés dans `title`), filtres sur une colonne, sélecteur de projet extensible. Champs à 16 px sous 768 px et au doigt. Cibles de 44 px au doigt (`pointer: coarse`). |
 
 ### 2.4 Transverse
 
@@ -90,7 +92,7 @@ Le smoke test **ne contacte jamais Formspree** : il intercepte la requête et si
 | **Racine à 16 px** | Aucune règle `html { font-size }` (vérifié par `npm test`). `body` est à 17 px (16 px sous 760 px). |
 | **Isolation de MiniTrack** | Aucun sélecteur `.mt` / `.mt-*` hors de `minitrack.css` (vérifié par `npm test`). Aucun `transform`, `filter`, `clip-path`, `perspective` ni `will-change` sur les ancêtres de `#minitrack-app` (`.demo-stage`, `.demo-wrap`, `.demo-band`, `main`, `body`) : c'est le cas aujourd'hui. |
 | **SEO** | `lang="fr"`, `title`, `description` sur les 5 pages ; `keywords` et Open Graph sur l'accueil et SysTrack seulement ; `alt` sur toutes les images (vérifié par `npm test`). |
-| **Viewport** | `width=device-width, initial-scale=1.0`, zoom autorisé (vérifié par `npm test`). Pas encore de `viewport-fit=cover`. |
+| **Viewport** | `width=device-width, initial-scale=1.0, viewport-fit=cover` (phase 7), zoom autorisé (vérifié par `npm test`). Les conteneurs, la nav, le menu, le retour en haut et le plein écran MiniTrack respectent les zones sûres. |
 
 ---
 
@@ -144,13 +146,15 @@ Le smoke test **ne contacte jamais Formspree** : il intercepte la requête et si
 | S7 | 🤖 Journal d'audit non vide | ✓ | ✓ |
 | S8 | 🤖 Rechercher « câble » dans les équipements | ✓ | ✓ |
 | S9 | 🤖 QR code d'un équipement | ✓ | ✓ |
-| S10 | 🤖 Les 3 exports CSV produisent un fichier `text/csv`. Manuel : ouvrir les 3 fichiers (Excel ou LibreOffice) ; sur iOS, noter si le fichier s'ouvre ou si la feuille de partage apparaît. | ✓ | ✓ |
+| S10 | 🤖 Les 3 exports CSV produisent un fichier `text/csv`. Manuel : ouvrir les 3 fichiers (Excel ou LibreOffice) ; sur iOS, noter si le fichier s'ouvre ou si la feuille de partage apparaît. **Non vérifiable en headless** : `downloadCSV` crée un lien `download` vers un Blob et révoque l'URL 400 ms après le clic. Attendu sur iOS 13 et plus : Safari propose « Afficher » ou « Télécharger » (vers Fichiers). Risque : si Safari attend la réponse de l'utilisateur au-delà des 400 ms, l'URL est déjà révoquée et le téléchargement échoue. Corriger demanderait de modifier `minitrack.js` (allonger le délai), donc ton accord. À tester sur un vrai iPhone. | ✓ | ✓ |
 | S11 | 🤖 Thème clair puis sombre de la démo | ✓ | ✓ |
-| S12 | 🤖 Plein écran : ouverture, défilement fluide de la page arrêté, **barre de la démo cliquable**, Échap ferme la modale, puis le tiroir, puis le plein écran ; aller-retour par le bouton | ✓ | ✓ |
+| S12 | 🤖 Plein écran : ouverture, défilement fluide de la page arrêté, **barre de la démo cliquable**, Échap ferme la modale, puis le tiroir, puis le plein écran ; aller-retour par le bouton (au téléphone : par la façade, puis par le bouton de sortie) | ✓ | ✓ |
+| S12 bis | 🤖 Téléphone (390, 360 et 844 × 390 en paysage) : façade « Lancer la démo » affichée, démo en ligne inerte ; un toucher ouvre le plein écran ; à la sortie, la façade revient avec le focus. Tablette et desktop : démo en ligne, sans façade. | ✓ | ✓ |
+| S12 ter | 🤖 Plein écran au doigt : cibles ≥ 44 px, champs ≥ 16 px, aucun débordement. Sous 480 px : onglets en bas, modale et tiroir plein écran (fermer ≥ 44 px), notifications sous la barre du haut. Tiroir fermé hors d'atteinte du clavier (A17). | ✓ | ✓ |
 | S13 | 🤖 Réinitialiser | ✓ | ✓ |
 | S14 | 🤖 La page défile de nouveau après la sortie du plein écran (`body.mt-locked` retiré, Lenis relancé) | ✓ | ✓ |
 | S14 bis | 🤖 À la molette, la démo défile en interne sans entraîner Lenis (`data-lenis-prevent`) | ✓ | — |
-| S15 | Manuel, au doigt : faire défiler la page par-dessus la démo sans rester piégé dedans | — | ✓ |
+| S15 | Manuel, au doigt : faire défiler la page par-dessus la démo sans rester piégé dedans. Au téléphone, la façade couvre la démo : le geste fait toujours défiler la page. | — | ✓ |
 
 ### 3.4 Passes globales
 
@@ -184,6 +188,7 @@ Les 31 `ÉCART` sont les écarts aux cibles de la refonte : champs < 16 px, cibl
 |---|---|---|
 | Départ | 277 OK · 15 ÉCHEC · 31 ÉCART · 12 INFO | — |
 | Correctifs A1 + A2 | 308 OK · **5 ÉCHEC** · 27 ÉCART · 12 INFO | A1 et A2 résolus aux 4 largeurs, avec et sans JS ; envoi simulé (succès et erreur) toujours correct. Restent A3 (Borne, 2) et A4 (débordement transitoire, 3). |
+| 7. SysTrack et MiniTrack mobile | 593 OK · **0 ÉCHEC** · **0 ÉCART** | **Premier smoke sans échec ni écart.** Checklist MiniTrack complète à 1440, 768, 390, 360 px et en paysage 844 × 390 (nouveau). Au téléphone, tout se joue en plein écran, ouvert d'un toucher par la façade : cibles ≥ 44 px, champs à 16 px (A5 close), onglets en bas, modale et tiroir plein écran, notifications sous la barre du haut, retour de la façade avec le focus. Tiroir fermé hors d'atteinte du clavier (A17). Corrigé en route : le défilement à la molette au-dessus d'un tableau ne remontait plus jusqu'au contenu de la démo. |
 | 6. Pages projets et transitions | 524 OK · **0 ÉCHEC** · 3 ÉCART | **Premier smoke sans échec.** Gabarit (méta, visuel héros révélé puis neutre, « Projet suivant » en boucle), galeries, débordements (A3 corrigée), transition de l’accueil vers une page projet (arrivée, visuel affiché, aucun calque résiduel) validés aux 4 largeurs. Restent les champs MiniTrack < 16 px (phase 7). |
 | 5. Accueil et CV | 509 OK · **2 ÉCHEC** · **3 ÉCART** | Accueil refondu validé aux 4 largeurs et en clair comme en sombre : CV (liens, PDF servi en application/pdf, 77 Ko), aperçu projet au survol, onglets ARIA, champs à 16 px, messages annoncés, barres et rôle lisibles sans JS, machine à écrire figée en mouvement réduit. Restent A3 (Borne) et les champs MiniTrack < 16 px (phase 7). |
 | 4. Habillage commun | 467 OK · **2 ÉCHEC** · 23 ÉCART | Nav, menu (ouverture, focus piégé, Échap, lien), pilule, thème par section, horloge, bascule de thème et curseur validés aux 4 largeurs et sur les 5 pages ; repli sans JS validé. Corrigés en route : piège à focus mobile, révélations des pages projets après un saut. Reste A3. |
@@ -200,7 +205,7 @@ Les 31 `ÉCART` sont les écarts aux cibles de la refonte : champs < 16 px, cibl
 | **A2** | ✅ Corrigé | Les 3 messages du formulaire étaient **affichés dès le chargement**, avec et sans JS : « Envoi en cours… » et « Message envoyé avec succès ! » apparaissaient avant tout envoi. | `.form__msg.loading/.error/.success { display: block }` annulait le `display: none` de `.form__msg`. | Les règles d'état ne gardent que leur couleur : les messages restent masqués jusqu'à ce que `portfolio.js` affiche celui de l'état en cours. Test : « les messages du formulaire restent masqués… ». |
 | **A3** | ✅ Corrigé (phase 6) | Page Borne : débordement horizontal ≤ 414 px (page à 461 px). | Long `<code>` insécable dans un titre. | `overflow-wrap: anywhere` sur tout le `code` des pages projets. |
 | **A4** | ✅ Corrigé (phase 3) | Accueil : débordement horizontal **transitoire** jusqu'à la révélation du formulaire (page à 410 px pour 390 px, 380 px pour 360 px, 770 px pour 768 px). | Le bloc du formulaire (`[data-reveal="right"]`) partait de `translateX(40px)`. | Décalage horizontal réservé aux écrans de 1024 px et plus ; en dessous, montée verticale. Les masques rognent aussi leur contenu agrandi (`overflow: hidden` pendant la révélation). |
-| **A5** | 🟡 Mobile (formulaire corrigé en phase 5) | Champs du formulaire à 15,2 px et champs MiniTrack à 13 px : iOS zoome au focus. | `font-size: .95rem` et tailles MiniTrack. | Phase 5 (formulaire) et phase 7 (`minitrack.css`, `/* mobile */`). |
+| **A5** | ✅ Corrigé (phases 5 et 7) | Champs du formulaire à 15,2 px et champs MiniTrack à 13 px : iOS zoome au focus. | `font-size: .95rem` et tailles MiniTrack. | Formulaire à 16 px (phase 5) ; tous les champs MiniTrack à 16 px sous 768 px et au doigt (phase 7, `minitrack.css`, `/* mobile */`). |
 | **A6** | ✅ Corrigé sur l'accueil (phase 5) | Cibles tactiles < 44 px : onglets Parcours, filtres, liens du footer. | Tailles de boutons d'origine. | 44 px minimum partout sur l'accueil (`--btn-h`) ; pages projets en phase 6. |
 | **A7** | ✅ Corrigé (phase 4) | Menu mobile : pas d'`aria-expanded`, pas de fermeture par Échap, pas de piège de focus, pas de `data-lenis-prevent`. | — | Menu overlay accessible : `aria-expanded`, focus piégé et rendu, Échap, `inert`, `data-lenis-prevent`. |
 | **A8** | ✅ Corrigé (phase 4) | Pages projets : **aucun menu sous 760 px** (seulement le nom et « ← Projets »). | Pas de burger ni de `#menu` dans le HTML des pages projets. | Même nav et même menu sur les 5 pages. |
@@ -209,10 +214,10 @@ Les 31 `ÉCART` sont les écarts aux cibles de la refonte : champs < 16 px, cibl
 | **A11** | 🟢 A11y (en partie corrigé) | Corrigé en phase 5 : motif ARIA complet des onglets Parcours, messages du formulaire dans une zone `role="status"` / `aria-live`. Reste : lien « Aller au contenu ». | — | Phase 9. |
 | **A12** | ✅ Corrigé (phase 2) | `#minitrack-app` sans `data-lenis-prevent`. | — | `data-lenis-prevent` posé en même temps que l'arrivée de Lenis sur les pages projets. |
 | **A13** | ✅ Corrigé (phase 5) | `hero3d.js` : boucle `requestAnimationFrame` permanente, pas de pause sur `visibilitychange`. | — | Boucle arrêtée hors écran et quand l'onglet est masqué. |
-| **A14** | 🟢 SEO | Askills, ERP et Borne sans `keywords` ni Open Graph ; `og:image` en chemin relatif ; pas de `theme-color` ; pas de `viewport-fit=cover`. | — | Phase 9 (et `viewport-fit` dès la phase 2). |
+| **A14** | 🟢 SEO (en partie corrigé) | Askills, ERP et Borne sans `keywords` ni Open Graph ; `og:image` en chemin relatif ; pas de `theme-color`. `viewport-fit=cover` : posé en phase 7 sur les 5 pages. | — | Phase 9. |
 | **A15** | ✅ Corrigé (phases 4 et 6) | `.nav.scrolled` à 40 px, curseur visible avant le premier mouvement, une seule galerie par page gérée, défilement automatique sans pause au toucher ni au focus. | — | Nav à 80 px et curseur au premier mouvement (phase 4) ; galeries multiples avec pause au survol, au focus et au toucher (phase 6). |
 | **A16** | ✅ Corrigé (phase 5) | À 1440 × 900, le nœud 3D passait sous la fin du paragraphe du hero et sous la nav. | — | Nouvelle composition ; nœud noir brillant en thème sombre, pilules sur fond opaque en thème clair. |
-| **A17** | 🟢 A11y | MiniTrack : le tiroir du panier **fermé reste focalisable** (simplement translaté hors de la démo). Une tabulation, ou un `scrollIntoView`, peut faire défiler horizontalement `#minitrack-app` (`overflow: hidden`) : la barre latérale sort à gauche et le tiroir dépasse à droite. Vu en vérifiant A1, préexistant. | `.mt-drawer { transform: translateX(100%) }` sans `visibility: hidden` à l'état fermé. | Phase 7, à arbitrer : correctif CSS dans `minitrack.css` (masquer le tiroir fermé après sa transition), puisque `minitrack.js` n'est pas modifiable. |
+| **A17** | ✅ Corrigé (phase 7) | MiniTrack : le tiroir du panier **fermé restait focalisable** (simplement translaté hors de la démo). Une tabulation, ou un `scrollIntoView`, peut faire défiler horizontalement `#minitrack-app` (`overflow: hidden`) : la barre latérale sort à gauche et le tiroir dépasse à droite. Vu en vérifiant A1, préexistant. | `.mt-drawer { transform: translateX(100%) }` sans `visibility: hidden` à l'état fermé. | Phase 7, à arbitrer : correctif CSS dans `minitrack.css` (masquer le tiroir fermé après sa transition), puisque `minitrack.js` n'est pas modifiable. |
 
 **CV source** (`C:\Users\drame\Downloads\CV_Aly-Ba_Drame_2026_Developpeur_FullStack.pdf`, lu sans modification) :
 - **77 Ko**, 1 page : sous la limite de 1 Mo.
