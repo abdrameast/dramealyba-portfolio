@@ -1399,3 +1399,19 @@ a.info-row:hover .info-row__v { color: var(--accent); }
 .parcours__tabs { padding: 0; border-radius: 0; background: none; }
 /* Aperçus : le type passe sous le titre, avec l'air qu'il faut sous les jambages. */
 .preview__title + .preview__type { margin-top: 0.75rem; }
+/* Projets du hero : plus de flou d'arrière-plan (il dessinait un rectangle sur le logo 3D)
+   ni de fond en mode aperçu ; une ombre de la couleur du fond détache le texte du logo. */
+.hero__pill,
+.hero__demo {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  text-shadow: 0 0 1.25rem var(--bg), 0 0 0.4rem var(--bg);
+}
+.hero[data-preview] .hero__pill:not(.is-active),
+.hero[data-preview] .hero__demo { background: none; }
+/* Aperçus en bannière : l'image porte déjà le titre, le type et la description du
+   projet. Elle s'affiche seule, en grand, centrée à gauche de la liste des projets. */
+.preview__thumb--banner img { object-position: center; }
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+  .preview--banner .preview__thumb { grid-column: 1 / span 8; grid-row: 1 / span 2; align-self: center; aspect-ratio: 16 / 9; }
+}

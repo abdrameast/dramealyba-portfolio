@@ -178,11 +178,14 @@ function start() {
         const navBottom = (document.getElementById("nav")?.getBoundingClientRect().bottom || 0) + 16;
         zones.length = 0;
         // Entre le texte et la liste des projets, sur toute la hauteur…
-        zones.push({ left: textRight, right: work && work.width ? work.left - 32 : rect.right, top: rect.top + rect.height * 0.13, bottom: rect.bottom - rect.height * 0.13 });
+        zones.push({ left: textRight, right: work && work.width ? work.left - 48 : rect.right, top: rect.top + rect.height * 0.13, bottom: rect.bottom - rect.height * 0.13 });
         // … ou à droite du texte, au-dessus des projets (écrans larges mais étroits pour deux colonnes).
-        if (work && work.width) zones.push({ left: textRight, right: rect.right - 24, top: Math.max(rect.top, navBottom), bottom: work.top - 24 });
+        if (work && work.width) zones.push({ left: textRight, right: rect.right - 24, top: Math.max(rect.top, navBottom), bottom: work.top - 48 });
       }
-      const scaleFor = (z) => Math.min(1, Math.max(0, z.right - z.left) / (logoW * 1.12 * pxPerUnit), Math.max(0, z.bottom - z.top) / (logoH * 1.1 * pxPerUnit));
+      // Marges : le logo se balance (± 0,8 rad), s'incline (± 0,3 rad) et flotte ; son
+      // épaisseur déborde alors de sa silhouette de face. Sans cette réserve, il passait
+      // derrière la liste des projets.
+      const scaleFor = (z) => Math.min(1, Math.max(0, z.right - z.left) / (logoW * 1.22 * pxPerUnit), Math.max(0, z.bottom - z.top) / (logoH * 1.3 * pxPerUnit));
       const zone = zones.reduce((best, z) => (scaleFor(z) > scaleFor(best) ? z : best));
       logo.scale.setScalar(Math.max(0.2, scaleFor(zone)));
       logo.position.x = ((zone.left + zone.right) / 2 - (rect.left + rect.width / 2)) / pxPerUnit;
