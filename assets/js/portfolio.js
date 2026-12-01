@@ -11,6 +11,8 @@ import { closeMenu } from "./core/nav.js";
 import "./core/cursor.js";
 // Transitions vers les pages projets (View Transitions, ou repli animé).
 import "./core/transition.js";
+// Intro du premier chargement : l'entrée du hero attend sa fin.
+import { introDone } from "./core/intro.js";
 
 (function () {
   "use strict";
@@ -211,14 +213,15 @@ import "./core/transition.js";
     initMasks($$("[data-mask]"));
     initSplits($$("[data-split]"));
 
-    // hero intro timeline (data-hero)
+    // Entrée du hero (data-hero), une fois l'intro terminée (core/intro.js) :
+    // juste après l'ouverture de la fenêtre, ou dès le chargement sans intro.
     const heroEls = $$("[data-hero]");
     if (heroEls.length) {
       gsap.set(heroEls, { opacity: 0, y: 30 });
-      gsap.to(heroEls, {
+      introDone.then((played) => gsap.to(heroEls, {
         opacity: 1, y: 0, duration: 1, ease: "power3.out",
-        stagger: 0.12, delay: 0.35,
-      });
+        stagger: 0.12, delay: played ? 0.05 : 0.35,
+      }));
     }
 
     // skill bars fill on scroll

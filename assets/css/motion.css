@@ -180,6 +180,119 @@ html.anim [data-reveal].is-revealed { opacity: 1; transform: none; }
 .pt-layer img { width: 100%; height: 100%; object-fit: cover; object-position: top center; }
 
 /* ------------------------------------------------------------------ */
+/*  Intro du premier chargement (accueil, core/intro.js)               */
+/*  N'existe que sous html.intro-play, posée avant le premier rendu    */
+/*  par core/intro-gate.js : desktop à pointeur fin, une fois par      */
+/*  session, jamais en mouvement réduit. Sans JS : display: none.      */
+/*  Fond inversé ; la fenêtre centrée est un trou dans ce fond (ombre  */
+/*  portée géante), le hero 3D vit dessous. Déroulé, 1,8 s en tout :   */
+/*  0 → 1,05 s : quatre fragments sautent entre les coins d'une grille */
+/*  invisible (coins de l'écran, puis coins de la fenêtre) ;           */
+/*  1,05 → 1,8 s : la fenêtre s'ouvre en plein écran et le nœud 3D     */
+/*  glisse à sa place. Filets : l'écran se masque seul à 2,3 s et le   */
+/*  voile du hero tombe à 2,4 s, même si les modules ne s'exécutent    */
+/*  pas.                                                               */
+/* ------------------------------------------------------------------ */
+.intro { display: none; }
+/* Courbe partagée par la fenêtre et le nœud 3D (qui n'est pas dans .intro). */
+html.intro-play { --intro-ease: cubic-bezier(0.76, 0, 0.24, 1); }   /* power4.inOut */
+html.intro-play .intro {
+  --intro-x: 32%;                                     /* marge latérale de la fenêtre */
+  --intro-y: 27%;                                     /* marge verticale de la fenêtre */
+  --intro-g: 1.5rem;                                  /* gouttière des coins de l'écran */
+  --intro-gap: 0.75rem;                               /* écart aux coins de la fenêtre */
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: 3000;                                      /* au-dessus de la nav et du calque de transition, sous le curseur */
+  overflow: hidden;
+  color: var(--text-invert);
+  cursor: pointer;
+  transition: opacity 0.25s var(--ease-out);
+  animation: intro-failsafe 0s linear 2.3s forwards;
+}
+.intro.is-skipping { opacity: 0; }
+.intro__window {
+  position: absolute;
+  top: var(--intro-y);
+  right: var(--intro-x);
+  bottom: var(--intro-y);
+  left: var(--intro-x);
+  border-radius: 1.25rem;
+  box-shadow: 0 0 0 200vmax var(--bg-invert);
+  animation: intro-open 0.75s var(--intro-ease) 1.05s both;
+}
+.intro__frag {
+  position: absolute;
+  margin: 0;
+  font: 400 0.75rem/1 var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  animation: 1.05s step-end both;
+}
+.intro__frag--1 { animation-name: intro-frag-1; }
+.intro__frag--2 { animation-name: intro-frag-2; }
+.intro__frag--3 { animation-name: intro-frag-3; }
+.intro__frag--4 { animation-name: intro-frag-4; }
+
+/* Voile du hero : son texte reste masqué tant que la fenêtre n'est pas ouverte
+   (core/intro.js retire html.intro-play, puis l'entrée GSAP du hero démarre). */
+html.intro-play [data-hero] { animation: intro-veil 2.4s; }
+/* Le nœud 3D part du centre de la fenêtre, réduit, puis grandit et glisse à sa place
+   pendant l'ouverture. */
+html.intro-play .hero__canvas { animation: intro-canvas 0.75s var(--intro-ease) 1.05s both; }
+
+@keyframes intro-open {
+  to { top: 0; right: 0; bottom: 0; left: 0; border-radius: 0; }
+}
+/* -21 % de la largeur du canvas ramène son centre (63 à 65 % du hero) au centre
+   de l'écran ; à 0,5, le nœud tient en entier dans la fenêtre. */
+@keyframes intro-canvas {
+  from { translate: -21% 0; scale: 0.5; }
+  to { translate: 0 0; scale: 1; }
+}
+@keyframes intro-veil {
+  from, to { opacity: 0; }
+}
+@keyframes intro-failsafe {
+  to { visibility: hidden; pointer-events: none; }
+}
+/* Huit coins : écran (haut gauche, haut droit, bas droit, bas gauche) et
+   fenêtre (mêmes coins, à l'extérieur du cadre). Chaque fragment saute de
+   trois coins à chaque temps : écran → fenêtre → écran → fenêtre, puis
+   disparaît quand la fenêtre s'ouvre. */
+@keyframes intro-frag-1 {
+  0% { left: var(--intro-g); top: var(--intro-g); translate: 0 0; }
+  24% { left: calc(100% - var(--intro-x)); top: calc(var(--intro-y) - var(--intro-gap)); translate: -100% -100%; }
+  48% { left: var(--intro-g); top: calc(100% - var(--intro-g)); translate: 0 -100%; }
+  72% { left: var(--intro-x); top: calc(var(--intro-y) - var(--intro-gap)); translate: 0 -100%; }
+  100% { left: var(--intro-x); top: calc(var(--intro-y) - var(--intro-gap)); translate: 0 -100%; opacity: 0; }
+}
+@keyframes intro-frag-2 {
+  0% { left: calc(100% - var(--intro-g)); top: var(--intro-g); translate: -100% 0; }
+  24% { left: calc(100% - var(--intro-x)); top: calc(100% - var(--intro-y) + var(--intro-gap)); translate: -100% 0; }
+  48% { left: var(--intro-g); top: var(--intro-g); translate: 0 0; }
+  72% { left: calc(100% - var(--intro-x)); top: calc(var(--intro-y) - var(--intro-gap)); translate: -100% -100%; }
+  100% { left: calc(100% - var(--intro-x)); top: calc(var(--intro-y) - var(--intro-gap)); translate: -100% -100%; opacity: 0; }
+}
+@keyframes intro-frag-3 {
+  0% { left: calc(100% - var(--intro-g)); top: calc(100% - var(--intro-g)); translate: -100% -100%; }
+  24% { left: var(--intro-x); top: calc(100% - var(--intro-y) + var(--intro-gap)); translate: 0 0; }
+  48% { left: calc(100% - var(--intro-g)); top: var(--intro-g); translate: -100% 0; }
+  72% { left: calc(100% - var(--intro-x)); top: calc(100% - var(--intro-y) + var(--intro-gap)); translate: -100% 0; }
+  100% { left: calc(100% - var(--intro-x)); top: calc(100% - var(--intro-y) + var(--intro-gap)); translate: -100% 0; opacity: 0; }
+}
+/* L'heure arrive au deuxième temps (core/nav.js l'a écrite entre-temps). */
+@keyframes intro-frag-4 {
+  0% { left: var(--intro-g); top: calc(100% - var(--intro-g)); translate: 0 -100%; opacity: 0; }
+  24% { left: var(--intro-x); top: calc(var(--intro-y) - var(--intro-gap)); translate: 0 -100%; opacity: 1; }
+  48% { left: calc(100% - var(--intro-g)); top: calc(100% - var(--intro-g)); translate: -100% -100%; opacity: 1; }
+  72% { left: var(--intro-x); top: calc(100% - var(--intro-y) + var(--intro-gap)); translate: 0 0; opacity: 1; }
+  100% { left: var(--intro-x); top: calc(100% - var(--intro-y) + var(--intro-gap)); translate: 0 0; opacity: 0; }
+}
+
+/* ------------------------------------------------------------------ */
 /*  Réduction des animations : état final identique, sans mouvement    */
 /*  (html.anim n'est d'ailleurs jamais posée dans ce cas).             */
 /* ------------------------------------------------------------------ */
@@ -189,4 +302,8 @@ html.anim [data-reveal].is-revealed { opacity: 1; transform: none; }
   :is(html.anim, html.pd-anim) [data-mask] > .mask__inner,
   :is(html.anim, html.pd-anim) [data-split] .split-line__inner { opacity: 1 !important; transform: none !important; }
   :is(html.anim, html.pd-anim) [data-mask] { clip-path: none !important; }
+  /* Intro : jamais en mouvement réduit (core/intro-gate.js ne la lance déjà pas). */
+  .intro { display: none !important; }
+  html.intro-play [data-hero],
+  html.intro-play .hero__canvas { animation: none !important; }
 }

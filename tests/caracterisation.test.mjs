@@ -403,7 +403,53 @@ test("chaque page charge les fondations (jetons, mouvement, Lenis partagé) dans
     assert.ok(lenisAt >= 0 && "defer" in scripts[lenisAt].attrs, `Lenis chargé en defer sur ${name}`);
     assert.equal(scripts[main]?.attrs.type, "module", `script principal en module sur ${name}`);
     assert.ok(lenisAt < main, `Lenis avant le script principal sur ${name}`);
-    assert.ok(scripts.every((t) => t.attrs.type === "module" || "defer" in t.attrs), `scripts différés sur ${name}`);
+    // Une seule exception, sur l'accueil : la décision de l'intro, qui doit précéder le
+    // premier rendu (core/intro-gate.js, minuscule, testé plus bas).
+    const blocking = scripts.filter((t) => t.attrs.type !== "module" && !("defer" in t.attrs));
+    assert.deepEqual(blocking.map((t) => t.attrs.src), name === PAGES.home ? ["assets/js/core/intro-gate.js"] : [], `scripts différés sur ${name}`);
+  }
+});
+
+test("l'intro du premier chargement reste un décor court, passable et sans risque pour la page", async () => {
+  const html = await page(PAGES.home);
+  const list = tags(html);
+  // Décision avant le premier rendu : dans le <head>, après les feuilles de style, minuscule.
+  const head = html.indexOf("</head>");
+  const gate = list.find((t) => t.tag === "script" && t.attrs.src === "assets/js/core/intro-gate.js");
+  const lastSheet = list.filter((t) => t.tag === "link" && t.attrs.rel === "stylesheet").at(-1);
+  assert.ok(gate && gate.index < head && gate.index > lastSheet.index, "intro-gate.js dans le <head>, après les CSS");
+  const gateJs = await readFile(path.join(dist, "assets/js/core/intro-gate.js"), "utf8");
+  assert.ok(Buffer.byteLength(gateJs) < 2048, "intro-gate.js reste sous 2 Ko");
+  for (const rule of [/sessionStorage/, /prefers-reduced-motion: reduce/, /pointer: fine/, /try\s*\{/, /intro-play/]) {
+    assert.match(gateJs, rule, `intro-gate.js : ${rule}`);
+  }
+  // Écran décoratif en tête de <body>, textes écrits dans le HTML (jamais injectés).
+  const screen = byClass(list, "intro");
+  assert.equal(screen.length, 1, "un seul écran .intro");
+  assert.equal(screen[0].attrs["aria-hidden"], "true", ".intro est aria-hidden");
+  assert.ok(screen[0].index > html.indexOf("<body"), ".intro dans le <body>");
+  assert.equal(byClass(list, "intro__window").length, 1, "une fenêtre .intro__window");
+  for (const text of ["Développeur full-stack", "Paris", "Alternance 2026"]) {
+    assert.match(html, new RegExp(`class="intro__frag[^"]*">${text}<`), `fragment « ${text} » écrit dans le HTML`);
+  }
+  assert.ok(list.some((t) => hasClass(t, "intro__frag") && /data-clock/.test(html.slice(t.index, html.indexOf("</p>", t.index)))), "fragment de l'heure");
+  // CSS : masqué par défaut (sans JS), visible seulement sous html.intro-play, filets et mouvement réduit.
+  const rules = await cssRules("assets/css/motion.css");
+  assert.ok(rules.some(([s, b]) => s === ".intro" && /display\s*:\s*none/.test(b)), ".intro { display: none } par défaut");
+  for (const [selector, body] of rules.filter(([, b]) => /display\s*:(?!\s*none)/.test(b))) {
+    if (/\.intro\b/.test(selector)) assert.match(selector, /html\.intro-play\b/, `.intro affiché hors html.intro-play : ${selector}`);
+  }
+  const css = await readFile(path.join(dist, "assets/css/motion.css"), "utf8");
+  assert.match(css, /@keyframes intro-failsafe\s*\{\s*to\s*\{[^}]*visibility\s*:\s*hidden/, "filet : l'écran se masque seul");
+  assert.match(css, /html\.intro-play \[data-hero\]\s*\{\s*animation\s*:\s*intro-veil\s+[\d.]+s\s*;/, "voile du hero limité dans le temps (animation sans fill-mode)");
+  assert.match(css, /prefers-reduced-motion: reduce\)\s*\{[\s\S]*?\.intro\s*\{\s*display\s*:\s*none\s*!important/, "pas d'intro en mouvement réduit");
+  // Durées : ouverture comprise, l'intro tient en 2 s.
+  const open = css.match(/animation\s*:\s*intro-open\s+([\d.]+)s\s+\S+\s+([\d.]+)s/);
+  assert.ok(open && Number(open[1]) + Number(open[2]) <= 2, `intro ≤ 2 s (${open?.[1]} + ${open?.[2]})`);
+  // Le mot interdit n'apparaît nulle part dans les fichiers de l'intro.
+  const introJs = await readFile(path.join(dist, "assets/js/core/intro.js"), "utf8");
+  for (const [file, text] of [["intro-gate.js", gateJs], ["intro.js", introJs], ["motion.css", css]]) {
+    assert.doesNotMatch(text, /preloader/i, file);
   }
 });
 

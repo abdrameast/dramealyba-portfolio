@@ -37,9 +37,22 @@
     <link rel="stylesheet" href="assets/css/portfolio.css" />
     <link rel="stylesheet" href="assets/css/motion.css" />
     <noscript><link rel="stylesheet" href="assets/css/nojs.css" /></noscript>
+    <!-- Intro : décision prise avant le premier rendu (seul script non différé, voir le fichier) -->
+    <script src="assets/js/core/intro-gate.js"></script>
   </head>
 
   <body>
+    <!-- Intro du premier chargement (desktop, une fois par session) : décor seul,
+         masqué sans JS et en mouvement réduit, passable au clic ou au clavier.
+         Les fragments sont écrits ici ; core/nav.js met l'heure à jour. -->
+    <div class="intro" aria-hidden="true">
+      <div class="intro__window"></div>
+      <p class="intro__frag intro__frag--1">Développeur full-stack</p>
+      <p class="intro__frag intro__frag--2">Paris</p>
+      <p class="intro__frag intro__frag--3">Alternance 2026</p>
+      <p class="intro__frag intro__frag--4"><span data-clock>Heure de Paris</span></p>
+    </div>
+
     <!-- Curseur personnalisé (desktop à pointeur fin uniquement) -->
     <div class="cursor" aria-hidden="true"></div>
     <div class="cursor cursor--ring" aria-hidden="true"></div>
