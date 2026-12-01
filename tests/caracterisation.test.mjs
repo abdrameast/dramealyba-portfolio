@@ -166,7 +166,12 @@ test("la page SysTrack garde la démo MiniTrack, son ancre et sa notice", async 
   assert.ok("data-lenis-prevent" in app[0].attrs, "#minitrack-app[data-lenis-prevent] (défilement natif dans la démo)");
   assert.match(html, /sans connexion/);
   assert.match(html, /<noscript>[\s\S]+?<\/noscript>/);
-  assert.ok(list.some((t) => t.tag === "script" && t.attrs.type === "module" && t.attrs.src === "assets/js/minitrack.js"));
+  // MiniTrack se charge à l'approche de la démo (import dynamique dans portfolio-details.js),
+  // plus au chargement de la page ; minitrack.js reste publié et inchangé dans sa logique.
+  assert.ok(!list.some((t) => t.tag === "script" && t.attrs.src === "assets/js/minitrack.js"), "minitrack.js n'est plus chargé d'emblée");
+  assert.match(await readFile(path.join(dist, "assets/js/portfolio-details.js"), "utf8"), /import\("\.\/minitrack\.js"\)/, "import dynamique de minitrack.js");
+  await access(path.join(dist, "assets/js/minitrack.js"));
+  assert.equal(app[0].attrs["aria-busy"], "true", "#minitrack-app[aria-busy] jusqu'au montage");
   assert.ok(list.some((t) => t.tag === "link" && t.attrs.href === "assets/css/minitrack.css"));
   // Façade « Lancer la démo » (téléphones) : sœur de #minitrack-app dans .demo-stage,
   // cachée sans JS, avec un vrai bouton qui ouvre le plein écran existant.

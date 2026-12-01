@@ -110,6 +110,25 @@ body.mt-locked { overflow: hidden; }
 }
 .mt.is-full .mt-shell { height: 100vh; height: 100dvh; }
 
+/* Chargement : minitrack.js est importé à l'approche de la démo (portfolio-details.js
+   pose .is-loading et aria-busy). Le cadre garde la hauteur de la coquille, sans saut
+   de mise en page au montage, et affiche un indicateur. Sans JS : rien de réservé. */
+.mt.is-loading:empty {
+  display: grid;
+  place-items: center;
+  min-height: clamp(620px, 82vh, 860px);
+}
+.mt.is-loading:empty::before {
+  content: "";
+  width: 2rem;
+  height: 2rem;
+  border: 2px solid var(--mt-line);
+  border-top-color: var(--mt-primary);
+  border-radius: 50%;
+  animation: mt-spin 0.8s linear infinite;
+}
+@keyframes mt-spin { to { rotate: 360deg; } }
+
 /* ------------------------------------------------------------------ */
 /*  Barre latérale                                                     */
 /* ------------------------------------------------------------------ */
@@ -897,6 +916,7 @@ textarea.mt-input { height: auto; min-height: 74px; padding: 0.55em 0.7em; resiz
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .mt.is-loading:empty::before { animation: none; }
   .mt *, .mt *::before, .mt *::after { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
 }
 

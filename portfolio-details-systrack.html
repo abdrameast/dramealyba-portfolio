@@ -198,8 +198,9 @@
           <p class="demo-notice"><strong>Démonstration locale, sans connexion.</strong> Aucun compte ni mot de passe n'est demandé. Les données de démonstration restent en mémoire dans votre navigateur.</p>
           <noscript><p>Activez JavaScript pour essayer MiniTrack. La présentation du projet reste accessible ci-dessous.</p></noscript>
           <div class="demo-stage">
-            <!-- L'application de démonstration est injectée ici par minitrack.js -->
-            <div class="mt" id="minitrack-app" data-theme="dark" data-lenis-prevent role="application" aria-label="MiniTrack, démonstration interactive de SysTrack"></div>
+            <!-- L'application de démonstration est injectée ici par minitrack.js, chargé à
+                 l'approche de la démo par portfolio-details.js (aria-busy jusqu'au montage). -->
+            <div class="mt" id="minitrack-app" data-theme="dark" data-lenis-prevent aria-busy="true" role="application" aria-label="MiniTrack, démonstration interactive de SysTrack"></div>
             <!-- Façade (téléphones, JS uniquement) : ouvre la démo en plein écran
                  pour que la page ne reste jamais piégée dans la démo. -->
             <div class="demo-facade" hidden>
@@ -595,6 +596,5 @@
     <script defer src="assets/vendor/gsap-3.12.5/ScrollTrigger.min.js"></script>
     <script defer src="assets/vendor/lenis-1.0.42/lenis.min.js"></script>
     <script type="module" src="assets/js/portfolio-details.js"></script>
-    <script type="module" src="assets/js/minitrack.js"></script>
   </body>
 </html>

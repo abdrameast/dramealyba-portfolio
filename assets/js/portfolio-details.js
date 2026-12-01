@@ -105,6 +105,34 @@ import { arrival, landFallback, crossDocument } from "./core/transition.js";
     initSplits($$("[data-split]"));
   }
 
+  /* MiniTrack chargé à l'approche de la démo -------------------------
+     minitrack.js se monte dès son import ; il n'est plus chargé avec la
+     page mais une hauteur d'écran avant que la démo n'arrive à l'écran
+     (tout de suite avec l'ancre #minitrack). Son montage pesait près de la
+     moitié du temps de blocage de la page sur mobile. Sa logique n'est pas
+     touchée. ---------------------------------------------------------- */
+  const demo = $("#minitrack-app");
+  if (demo) {
+    let requested = false;
+    demo.classList.add("is-loading");
+    const ready = () => { demo.classList.remove("is-loading"); demo.removeAttribute("aria-busy"); };
+    const loadDemo = () => {
+      if (requested) return;
+      requested = true;
+      import("./minitrack.js")
+        .then(ready)
+        .catch(() => { requested = false; ready(); });
+    };
+    if ("IntersectionObserver" in window) {
+      const watch = new IntersectionObserver((entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) { watch.disconnect(); loadDemo(); }
+      }, { rootMargin: "100% 0px" });
+      watch.observe(demo);
+    } else {
+      loadDemo();
+    }
+  }
+
   /* Façade « Lancer la démo » (MiniTrack, téléphones) --------------
      Sur petit écran, la démo en ligne est un îlot défilant dans une page
      défilante. La façade la remplace par un aperçu inerte dont le bouton
