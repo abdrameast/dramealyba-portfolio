@@ -205,7 +205,7 @@ test("chaque page garde ses métadonnées SEO de base", async () => {
     assert.ok(tags(html).filter((t) => t.tag === "img").every((t) => "alt" in t.attrs), `alt sur ${name}`);
   }
   // Phase 9 (A14) : partage complet, image locale 1200 × 630 en URL absolue, thème de l'interface.
-  const SITE = "https://myportfolio-six-indol.vercel.app";
+  const SITE = "https://dramealyba-portfolio.vercel.app";
   const sitemap = await readFile(path.join(dist, "sitemap.xml"), "utf8");
   assert.match(await readFile(path.join(dist, "robots.txt"), "utf8"), new RegExp(`Sitemap: ${SITE}/sitemap\\.xml`), "robots.txt pointe vers le plan du site");
   for (const name of Object.values(PAGES)) {
