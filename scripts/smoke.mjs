@@ -2,7 +2,8 @@
 // Pilote un navigateur Chromium installé (Edge ou Chrome, en headless) via le
 // protocole DevTools, et rejoue le parcours de docs/INVENTAIRE-FONCTIONNEL.md
 // à 1440, 768, 390 et 360 px (et la démo SysTrack en paysage 844 × 390), plus
-// deux passes « mouvement réduit » et « sans JS ».
+// une passe dédiée à l'intro du premier chargement et deux passes « mouvement
+// réduit » et « sans JS ».
 //
 //   npm run smoke                     → rapport en console (code 1 si ÉCHEC)
 //   npm run smoke -- --shots <dossier> → captures pleine page à 1440 et 390 px
@@ -144,7 +145,7 @@ const H = `
 `;
 const run = (page, body) => page.eval(`(async () => { ${H} ${body} })()`);
 
-async function openPage(browser, url, viewport, { reduced = false, noJs = false } = {}) {
+async function openPage(browser, url, viewport, { reduced = false, noJs = false, intro = false, until = "Page.loadEventFired", settle = 1300 } = {}) {
   const page = await browser.newPage();
   const errors = [];
   await page.send("Runtime.enable");
@@ -176,10 +177,13 @@ async function openPage(browser, url, viewport, { reduced = false, noJs = false 
       body: Buffer.from(JSON.stringify(body)).toString("base64")
     });
   });
-  const loaded = page.waitFor("Page.loadEventFired");
+  // L'intro (desktop, une fois par session) a sa propre passe (checkIntro) : ailleurs, elle
+  // est marquée comme déjà vue pour ne pas recouvrir la page pendant les contrôles.
+  if (!intro) await page.send("Page.addScriptToEvaluateOnNewDocument", { source: 'try { sessionStorage.setItem("intro-vue", "1"); } catch (e) {}' });
+  const loaded = page.waitFor(until);
   await page.send("Page.navigate", { url });
   await loaded;
-  await sleep(1300);
+  await sleep(settle);
   page.errors = errors;
   return page;
 }
@@ -684,6 +688,116 @@ async function checkSysTrack(browser, base, vp) {
 /* ------------------------------------------------------------------ */
 /*  Passes « mouvement réduit » et « sans JavaScript »                 */
 /* ------------------------------------------------------------------ */
+/* ------------------------------------------------------------------ */
+/*  Intro du premier chargement (desktop à pointeur fin, une fois par  */
+/*  session) : couverture, géométrie, durée, passage, cas sans intro.  */
+/* ------------------------------------------------------------------ */
+const INTRO_ON = (page) => run(page, `return document.documentElement.classList.contains("intro-play") && !!$(".intro");`);
+const INTRO_OFF = (page) => run(page, `return !document.documentElement.classList.contains("intro-play") && !shown($(".intro"));`);
+// Fragments aux quatre temps (animations recalées puis rendues à leur instant réel) :
+// dans l'écran, hors de la fenêtre, sans se chevaucher.
+const INTRO_GRID = `if (!$(".intro__window")) return [false];
+  const anims = document.getAnimations().filter((a) => /^intro-(frag|open)/.test(a.animationName));
+  const saved = anims.map((a) => a.currentTime);
+  const inter = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+  const steps = [];
+  for (const t of [100, 380, 630, 880]) {
+    anims.forEach((a) => { a.currentTime = t; });
+    const win = $(".intro__window").getBoundingClientRect();
+    const boxes = $$(".intro__frag").filter((f) => Number(getComputedStyle(f).opacity) > 0.5).map((f) => f.getBoundingClientRect());
+    steps.push(boxes.length >= 3 && boxes.every((b) => b.left >= 0 && b.top >= 0 && b.right <= innerWidth && b.bottom <= innerHeight && !inter(b, win))
+      && boxes.every((b, i) => boxes.every((c, j) => i === j || !inter(b, c))));
+  }
+  anims.forEach((a, i) => { a.currentTime = saved[i]; });
+  return steps;`;
+
+async function checkIntro(browser, base) {
+  const desk = VIEWPORTS[0];
+  const scope = `intro @${desk.name}`;
+  console.log(`\n■ ${scope}`);
+  const early = { intro: true, until: "Page.domContentEventFired", settle: 0 };
+
+  // 1. Premier chargement : l'écran couvre toute la page, la fenêtre est centrée, le hero attend.
+  let page = await openPage(browser, base + "/index.html", desk, early);
+  expect(scope, "premier chargement : intro jouée", await INTRO_ON(page));
+  const s = await run(page, `const screen = $(".intro"), w = $(".intro__window").getBoundingClientRect();
+    return { covers: [[5, 5], [innerWidth - 5, 5], [innerWidth / 2, 40], [5, innerHeight - 5], [innerWidth / 2, innerHeight / 2]]
+        .every(([x, y]) => screen.contains(document.elementFromPoint(x, y))),
+      above: Number(getComputedStyle(screen).zIndex) > Number(getComputedStyle($("#nav")).zIndex),
+      decor: screen.getAttribute("aria-hidden") === "true" && !screen.querySelector("a, button, input, [tabindex]"),
+      centered: Math.abs(w.left + w.width / 2 - innerWidth / 2) < 2 && Math.abs(w.top + w.height / 2 - innerHeight / 2) < 2,
+      veiled: $$("[data-hero]").every((e) => Number(getComputedStyle(e).opacity) < 0.05),
+      flag: sessionStorage.getItem("intro-vue") === "1" };`);
+  expect(scope, "l'écran couvre la page (nav comprise)", s.covers && s.above);
+  expect(scope, "écran décoratif : aria-hidden, rien de focusable", s.decor);
+  expect(scope, "fenêtre centrée, texte du hero en attente", s.centered && s.veiled);
+  expect(scope, "intro marquée comme vue pour la session", s.flag);
+  const grid = await run(page, INTRO_GRID);
+  expect(scope, "fragments : dans l'écran, hors de la fenêtre, sans chevauchement", grid.every(Boolean), grid.join(" "));
+
+  // 2. Fin : 2 s au plus depuis la première image, puis entrée du hero et page utilisable.
+  const e = await run(page, `while ($(".intro")) await wait(20);
+    const end = performance.now(), fp = (performance.getEntriesByName("first-paint")[0] || { startTime: 0 }).startTime;
+    await wait(2300);
+    const c = getComputedStyle($(".hero__canvas"));
+    return { duration: Math.round(end - fp), play: document.documentElement.classList.contains("intro-play"),
+      scene: c.translate === "none" && c.scale === "none", hero: $$("[data-hero]").every((x) => Number(getComputedStyle(x).opacity) > 0.99) };`);
+  expect(scope, "intro terminée en 2 s au plus après la première image", e.duration <= 2000, `${e.duration} ms`, "ÉCART");
+  expect(scope, "écran retiré, nœud 3D à sa place", !e.play && e.scene);
+  expect(scope, "entrée du hero jouée après l'intro", e.hero);
+  await tap(page, "#burger", desk);
+  expect(scope, "menu utilisable après l'intro", await run(page, `return $("#burger").getAttribute("aria-expanded") === "true";`));
+  await escape(page);
+  consoleCheck(scope, page);
+  const reloaded = page.waitFor("Page.domContentEventFired");
+  await page.send("Page.reload", {});
+  await reloaded;
+  expect(scope, "rechargement dans la session : pas d'intro", await INTRO_OFF(page));
+  await page.close();
+
+  // 3. Petit écran desktop : la grille tient encore.
+  page = await openPage(browser, base + "/index.html", { name: "1024", width: 1024, height: 640, touch: false }, early);
+  const small = await run(page, INTRO_GRID);
+  expect(scope, "1024 × 640 : fragments dans l'écran, hors de la fenêtre", (await INTRO_ON(page)) && small.every(Boolean), small.join(" "));
+  await page.close();
+
+  // 4. Passable au clic (sans activer ce qui est dessous) et au clavier.
+  for (const how of ["clic", "clavier"]) {
+    page = await openPage(browser, base + "/index.html", desk, { ...early, settle: 300 });
+    const playing = await INTRO_ON(page);
+    const t0 = Date.now();
+    if (how === "clic") {
+      for (const type of ["mousePressed", "mouseReleased"]) {
+        await page.send("Input.dispatchMouseEvent", { type, x: desk.width / 2, y: desk.height / 2, button: "left", clickCount: 1 });
+      }
+    } else {
+      for (const type of ["keyDown", "keyUp"]) await page.send("Input.dispatchKeyEvent", { type, key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
+    }
+    const r = await run(page, `for (let i = 0; i < 80 && $(".intro"); i++) await wait(10);
+      return { gone: !$(".intro"), still: location.pathname.endsWith("/index.html") && !location.hash && $("#burger").getAttribute("aria-expanded") === "false" };`);
+    expect(scope, `passable au ${how}`, playing && r.gone && r.still, `${Date.now() - t0} ms`);
+    await page.close();
+  }
+
+  // 5. Jamais d'intro : toucher (téléphone, tablette), mouvement réduit, ancre, venue d'une page du site.
+  for (const [label, vp, url, opts] of [
+    ["téléphone 390 (toucher)", VIEWPORTS[2], "/index.html", {}],
+    ["tablette 768 (toucher)", VIEWPORTS[1], "/index.html", {}],
+    ["mouvement réduit", desk, "/index.html", { reduced: true }],
+    ["ancre dans l'adresse", desk, "/index.html#contact", {}]
+  ]) {
+    page = await openPage(browser, base + url, vp, { ...early, settle: 100, ...opts });
+    expect(scope, `pas d'intro : ${label}`, await INTRO_OFF(page));
+    await page.close();
+  }
+  page = await openPage(browser, base + "/portfolio-details.html", desk, { intro: true, settle: 300 });
+  const back = page.waitFor("Page.domContentEventFired");
+  await page.eval(`location.href = "index.html"; 1`);
+  await back;
+  expect(scope, "pas d'intro : venue d'une page du site", await INTRO_OFF(page));
+  await page.close();
+}
+
 async function checkReduced(browser, base, vp) {
   const scope = `mouvement réduit @${vp.name}`;
   console.log(`\n■ ${scope}`);
@@ -721,6 +835,7 @@ async function checkNoJs(browser, base, vp) {
   expect(scope, "menu affiché en navigation en ligne, bouton Menu masqué", await run(page,
     `return shown($("#menu")) && !shown($("#burger")) && $$("#menu .menu__links a").filter(shown).length === 7;`));
   expect(scope, "accueil : tout le contenu visible", r.hidden === 0 && r.sections >= 7, `${r.hidden} masqués, ${r.sections} sections`);
+  expect(scope, "écran d'intro masqué", await run(page, `return !shown($(".intro"));`));
   expect(scope, "formulaire en POST natif vers Formspree", r.form);
   expect(scope, "messages du formulaire masqués", r.msgs.length === 0, r.msgs.join(", "));
   expect(scope, "ligne de rôle du hero renseignée", r.role.length > 0, "vide sans JS (texte injecté par JS)", "ÉCART");
@@ -782,6 +897,7 @@ try {
       await checkSysTrack(browser, base, vp);
     }
     await checkSysTrack(browser, base, LANDSCAPE);
+    await checkIntro(browser, base);
     for (const vp of [VIEWPORTS[0], VIEWPORTS[2]]) await checkReduced(browser, base, vp);
     for (const vp of [VIEWPORTS[0], VIEWPORTS[2]]) await checkNoJs(browser, base, vp);
     const count = (s) => results.filter((r) => r.status === s).length;
