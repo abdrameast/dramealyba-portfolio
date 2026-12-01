@@ -28,7 +28,7 @@ const publicPaths = [
   "assets/vendor/bootstrap-icons/bootstrap-icons.min.css",
   "assets/vendor/bootstrap-icons/fonts/bootstrap-icons.woff2",
   "assets/vendor/bootstrap-icons/fonts/bootstrap-icons.woff",
-  "assets/vendor/gsap-3.12.5", "assets/vendor/lenis-1.0.42", "assets/vendor/three-0.160.0"
+  "assets/vendor/gsap-3.12.5", "assets/vendor/lenis-1.0.42", "assets/vendor/three-0.160.0", "assets/vendor/tex-gyre-heros-2.004"
 ];
 // Permit image assets only, including nested portfolio screenshots.
 async function images(directory) {

@@ -17,8 +17,17 @@
 /*  largeurs de textes du site, ascendante et descendante de la police  */
 /*  web divisées par ce rapport. Graisse 400 seule : le gras reste      */
 /*  synthétisé, comme sans ces replis. Sans ces polices locales         */
-/*  (Android) : repli suivant de la pile, comme avant. Les titres       */
-/*  (Helvetica) viennent du système : aucune permutation.               */
+/*  (Android) : repli suivant de la pile, comme avant. Titres : TeX     */
+/*  Gyre Heros, clone d'Helvetica aux mêmes chasses qu'Arial, son repli */
+/*  (écart inférieur à 0,5 %) : la permutation ne déplace rien.         */
+/* ------------------------------------------------------------------ */
+@font-face {
+  font-family: "TeX Gyre Heros";
+  src: url("../vendor/tex-gyre-heros-2.004/texgyreheros-bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
 /* ------------------------------------------------------------------ */
 @font-face {
   font-family: "Inter Fallback";
@@ -54,9 +63,9 @@
   --accent: #ff4a1c;
   --accent-soft: rgba(255, 74, 28, 0.16);
 
-  /* Familles. Titres : Helvetica Bold du système (Mac, iPhone), Arial ailleurs ;
-     aucun fichier publié. Texte et étiquettes : Google Fonts. */
-  --font-display: "Helvetica Neue", Helvetica, Arial, "Liberation Sans", sans-serif;
+  /* Familles. Titres : TeX Gyre Heros Bold (clone libre d'Helvetica, licence GUST,
+     assets/vendor/tex-gyre-heros-2.004). Texte et étiquettes : Google Fonts. */
+  --font-display: "TeX Gyre Heros", "Helvetica Neue", Helvetica, Arial, sans-serif;
   --font-sans: "Inter", "Inter Fallback", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: "Space Mono", "Space Mono Fallback", ui-monospace, "SFMono-Regular", monospace;
 

@@ -26,5 +26,12 @@
     "path": "assets/vendor/three-0.160.0/three.module.js",
     "source": "https://registry.npmjs.org/three/-/three-0.160.0.tgz",
     "sha256": "76dea8151bc9352aef3528b4262e249b2604f62543828328db978d060d61a495"
+  },
+  {
+    "package": "TeX Gyre Heros (Bold)",
+    "version": "2.004",
+    "path": "assets/vendor/tex-gyre-heros-2.004/texgyreheros-bold.woff2",
+    "source": "https://ctan.org/pkg/tex-gyre (opentype/texgyreheros-bold.otf, emballé en WOFF2 sans modification des tables ; SHA-256 de l OTF dans README.txt)",
+    "sha256": "2cffe942c108b557b8f9c1d8c5ee311c1c5e4b965452ba6e8601badd6c92d928"
   }
 ]
