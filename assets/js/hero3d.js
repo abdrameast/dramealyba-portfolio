@@ -106,7 +106,9 @@ function start() {
     camera.position.set(0, 0, 6);
 
     // Sans reflets à renvoyer (rendu logiciel), un métal pur paraîtrait noir : argent satiné.
-    const mat = new THREE.MeshPhysicalMaterial({ metalness: software ? 0.35 : 1, clearcoat: 0.35, clearcoatRoughness: 0.12 });
+    // MeshStandardMaterial : le chrome vient du métal et des reflets ; le vernis de
+    // MeshPhysicalMaterial ne se voyait pas et alourdissait la compilation du shader.
+    const mat = new THREE.MeshStandardMaterial({ metalness: software ? 0.35 : 1 });
     const logo = new THREE.Mesh(monogram(), mat);
     scene.add(logo);
 
