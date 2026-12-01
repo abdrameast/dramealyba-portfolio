@@ -1,5 +1,5 @@
 /* =====================================================================
-   Aly-Ba Dramé — Portfolio interactions (module ES)
+   Aly-Ba Dramé · Portfolio interactions (module ES)
    Vanilla JS + GSAP/ScrollTrigger + Lenis (all optional / guarded).
    GSAP, ScrollTrigger et Lenis sont des scripts classiques en defer,
    exécutés avant ce module ; l'instance Lenis est partagée (core/lenis.js).

@@ -1,5 +1,5 @@
 /* =====================================================================
-   Aly-Ba Dramé — Curseur à états (module ES)
+   Aly-Ba Dramé · Curseur à états (module ES)
    Reprend .cursor (point) et .cursor--ring (anneau, interpolation 0.18).
    États (data-state sur les deux éléments) :
    - DEFAULT ;

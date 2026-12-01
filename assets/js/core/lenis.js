@@ -1,5 +1,5 @@
 /* =====================================================================
-   Aly-Ba Dramé — Défilement fluide partagé (module ES)
+   Aly-Ba Dramé · Défilement fluide partagé (module ES)
    Une seule instance Lenis par page, synchronisée avec ScrollTrigger
    quand GSAP est présent. Aucune instance en mouvement réduit, ni si
    Lenis n'est pas chargé : le défilement natif reste alors intact.

@@ -1,5 +1,5 @@
 /* =====================================================================
-   MiniTrack — démo interactive de SysTrack
+   MiniTrack · démo interactive de SysTrack
    ---------------------------------------------------------------------
    Réplique jouable, sans dépendance ni serveur, du poste de travail
    SysTrack : navigation, stock suivi par projet, panier de retrait,
@@ -24,7 +24,7 @@ import { serializeCSV } from "./csv.js";
      ================================================================= */
 
   var PROJECTS = [
-    { id: "PA", name: "Projet Alpha", code: "PA", desc: "Déploiement principal — siège & agences" },
+    { id: "PA", name: "Projet Alpha", code: "PA", desc: "Déploiement principal : siège & agences" },
     { id: "PB", name: "Projet Beta", code: "PB", desc: "Maintenance et interventions terrain" }
   ];
 
@@ -54,8 +54,8 @@ import { serializeCSV } from "./csv.js";
   ];
 
   var LOCS = [
-    { id: "l1", name: "Magasin A — Rack 1" }, { id: "l2", name: "Magasin A — Rack 2" },
-    { id: "l3", name: "Magasin B — Rack 3" }, { id: "l4", name: "Local réseau" },
+    { id: "l1", name: "Magasin A · Rack 1" }, { id: "l2", name: "Magasin A · Rack 2" },
+    { id: "l3", name: "Magasin B · Rack 3" }, { id: "l4", name: "Local réseau" },
     { id: "l5", name: "Atelier" }, { id: "l6", name: "Zone de préparation" }
   ];
 
@@ -109,7 +109,7 @@ import { serializeCSV } from "./csv.js";
 
   var SEED_RMA = [
     { id: "r1", project: "PA", number: "RMA-0004", eqId: "e04", qty: 1, status: "SIGNALE", days: 1, reason: "Dalle fissurée au transport" },
-    { id: "r2", project: "PA", number: "RMA-0003", eqId: "e10", qty: 1, status: "ENVOYE", days: 5, reason: "Batterie HS — bip permanent" },
+    { id: "r2", project: "PA", number: "RMA-0003", eqId: "e10", qty: 1, status: "ENVOYE", days: 5, reason: "Batterie HS, bip permanent" },
     { id: "r3", project: "PA", number: "RMA-0002", eqId: "e02", qty: 1, status: "RESTITUE", days: 12, reason: "Clavier défectueux (touches mortes)" },
     { id: "r4", project: "PB", number: "RMA-0001", eqId: "e06", qty: 1, status: "ENVOYE", days: 8, reason: "Port 12 muet après coupure" }
   ];
@@ -182,7 +182,7 @@ import { serializeCSV } from "./csv.js";
       .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
   }
   function byId(list, id) { for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i]; return null; }
-  function name(list, id) { var o = byId(list, id); return o ? o.name : "—"; }
+  function name(list, id) { var o = byId(list, id); return o ? o.name : "–"; }
   function pad(n) { return n < 10 ? "0" + n : "" + n; }
   function pad3(n) { return ("00" + n).slice(-3); }
   function fmtDate(d) { return pad(d.getDate()) + "/" + pad(d.getMonth() + 1) + "/" + d.getFullYear(); }
@@ -267,7 +267,7 @@ import { serializeCSV } from "./csv.js";
     });
 
     var audit = [
-      { id: "a0", at: new Date(NOW.getTime() - 40 * 60000), action: "LOGIN", detail: "Connexion via Logto (OIDC) — rôle ADMIN", user: "A. Dramé" },
+      { id: "a0", at: new Date(NOW.getTime() - 40 * 60000), action: "LOGIN", detail: "Connexion via Logto (OIDC), rôle ADMIN", user: "A. Dramé" },
       { id: "a1", at: new Date(NOW.getTime() - 3 * DAY), action: "CREATE", detail: "Kit « Kit salle de réunion » créé sur Projet Alpha", user: "A. Dramé" },
       { id: "a2", at: new Date(NOW.getTime() - 5 * DAY), action: "UPDATE", detail: "Seuil d'alerte de OND-055 porté à 3 unités", user: "M. Leroy" }
     ];
@@ -314,12 +314,12 @@ import { serializeCSV } from "./csv.js";
   function addMovement(type, eqId, qty, reason) {
     S.movements.unshift({
       id: "m" + (++S.seq.mov), date: new Date(), type: type, eqId: eqId, qty: qty,
-      project: S.project, user: "A. Dramé", reason: reason || "—"
+      project: S.project, user: "A. Dramé", reason: reason || "–"
     });
   }
 
   /* =================================================================
-     4. Rendu — coquille
+     4. Rendu · coquille
      ================================================================= */
 
   function shellHTML() {
@@ -472,9 +472,9 @@ import { serializeCSV } from "./csv.js";
 
     var dots = points.map(function (p, i) {
       return '<circle cx="' + x(i).toFixed(1) + '" cy="' + y(p.w).toFixed(1) + '" r="2.6" fill="#f59e0b"><title>' +
-        p.label + " — " + p.w + " retrait(s)</title></circle>" +
+        p.label + " · " + p.w + " retrait(s)</title></circle>" +
         '<circle cx="' + x(i).toFixed(1) + '" cy="' + y(p.r).toFixed(1) + '" r="2.6" fill="#10b981"><title>' +
-        p.label + " — " + p.r + " retour(s)</title></circle>";
+        p.label + " · " + p.r + " retour(s)</title></circle>";
     }).join("");
 
     return '<svg class="mt-chart" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Évolution des mouvements sur 14 jours">' +
@@ -497,7 +497,7 @@ import { serializeCSV } from "./csv.js";
       var len = Math.max(frac * C - 3, 0);
       var seg = '<circle cx="70" cy="70" r="' + R + '" fill="none" stroke="' + it.color + '" stroke-width="17" ' +
         'stroke-dasharray="' + len.toFixed(2) + " " + (C - len).toFixed(2) + '" stroke-dashoffset="' + (-offset).toFixed(2) +
-        '" transform="rotate(-90 70 70)" stroke-linecap="round"><title>' + esc(it.name) + " — " + it.value + "</title></circle>";
+        '" transform="rotate(-90 70 70)" stroke-linecap="round"><title>' + esc(it.name) + " · " + it.value + "</title></circle>";
       offset += frac * C;
       return seg;
     }).join("");
@@ -519,7 +519,7 @@ import { serializeCSV } from "./csv.js";
       var y = i * rowH + 6;
       return '<text x="0" y="' + (y + 13) + '" style="fill:var(--mt-mut)">' + esc(it.label) + "</text>" +
         '<rect class="mt-bar" x="' + LW + '" y="' + y + '" width="' + w.toFixed(1) + '" height="17" rx="5" fill="#3b82f6"><title>' +
-        esc(it.full) + " — " + it.value + "</title></rect>" +
+        esc(it.full) + " · " + it.value + "</title></rect>" +
         '<text x="' + (LW + w + 7).toFixed(1) + '" y="' + (y + 13) + '" style="fill:var(--mt-fg);font-weight:700">' + it.value + "</text>";
     }).join("");
     return '<svg class="mt-chart" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Top équipements retirés">' + rows + "</svg>";
@@ -616,7 +616,7 @@ import { serializeCSV } from "./csv.js";
     }
 
     return pageHead("bi-grid-1x2", "Tableau de bord",
-      "Inventaire du projet <b>" + esc(currentProject().name) + "</b> — " + esc(currentProject().desc)) +
+      "Inventaire du projet <b>" + esc(currentProject().name) + "</b> · " + esc(currentProject().desc)) +
       '<div class="mt-stack">' +
         '<div class="mt-stats">' +
           stat("bi-box-seam", eqs.length, "Références", totalUnits + " unités en stock") +
@@ -728,7 +728,7 @@ import { serializeCSV } from "./csv.js";
         '<td class="mt-hide-md" style="color:var(--mt-mut)">' + esc(name(LOCS, e.locId)) + "</td>" +
         "<td>" +
           '<div class="mt-stockcell">' +
-            '<input class="mt-stockedit" type="number" min="0" value="' + st.q + '" data-act="eq-qty" data-id="' + e.id + '" style="color:' + color + '" title="Quantité — modifiable en ligne" />' +
+            '<input class="mt-stockedit" type="number" min="0" value="' + st.q + '" data-act="eq-qty" data-id="' + e.id + '" style="color:' + color + '" title="Quantité · modifiable en ligne" />' +
             '<span class="mt-hide-sm" style="font-size:.68rem;color:var(--mt-faint)">seuil ' + st.min + "</span>" +
           "</div>" +
         "</td>" +
@@ -887,7 +887,7 @@ import { serializeCSV } from "./csv.js";
         '<div class="mt-note mt-note--warn"><i class="bi bi-info-circle"></i><div>' +
           "<b>Dans SysTrack</b>, la clôture d'une préparation génère automatiquement le <b>bon de retrait Excel</b> " +
           "(numérotation séquentielle partagée avec les bons de livraison, modèle d'entreprise conservé). " +
-          "Cette génération documentaire n'est volontairement pas incluse dans MiniTrack — la clôture se contente ici de sortir le matériel du stock." +
+          "Cette génération documentaire n'est volontairement pas incluse dans MiniTrack : la clôture se contente ici de sortir le matériel du stock." +
         "</div></div>" +
       "</div>";
   }
@@ -930,7 +930,7 @@ import { serializeCSV } from "./csv.js";
     }).join("");
 
     return pageHead("bi-boxes", "Kits métier",
-      "Compositions propres au projet <b>" + esc(currentProject().name) + "</b> — un kit n'est visible que dans son projet",
+      "Compositions propres au projet <b>" + esc(currentProject().name) + "</b> : un kit n'est visible que dans son projet",
       '<button class="mt-btn mt-btn--primary" data-act="kit-new"><i class="bi bi-plus-lg"></i> <span class="mt-hide-sm">Nouveau kit</span></button>') +
       '<div class="mt-stack">' +
         '<div class="mt-card mt-card--pad"><div class="mt-filters" style="grid-template-columns:repeat(2,minmax(0,1fr))">' +
@@ -967,7 +967,7 @@ import { serializeCSV } from "./csv.js";
       return "<tr>" +
         '<td style="color:var(--mt-mut)" class="mt-num">' + fmtDateTime(m.date) + "</td>" +
         "<td>" + badge(meta.cls, meta.label) + "</td>" +
-        '<td><div class="mt-eq__n">' + esc(e ? e.name : "—") + '</div><div class="mt-eq__r">' + esc(e ? e.ref : "") + "</div></td>" +
+        '<td><div class="mt-eq__n">' + esc(e ? e.name : "–") + '</div><div class="mt-eq__r">' + esc(e ? e.ref : "") + "</div></td>" +
         '<td class="mt-num" style="font-weight:700;color:var(--mt-' + (pos ? "success" : "warning") + ')">' + (pos ? "+" : "−") + m.qty + "</td>" +
         '<td class="mt-hide-md" style="color:var(--mt-mut)">' + esc(m.user) + "</td>" +
         '<td class="mt-hide-sm" style="color:var(--mt-mut)">' + esc(m.reason) + "</td></tr>";
@@ -1015,7 +1015,7 @@ import { serializeCSV } from "./csv.js";
       var nextLabel = next === "ENVOYE" ? "Envoyer au SAV" : next === "RESTITUE" ? "Réintégrer au stock" : "";
       return "<tr>" +
         '<td class="mt-num" style="font-weight:700;color:var(--mt-primary)">' + esc(r.number) + "</td>" +
-        '<td><div class="mt-eq__n">' + esc(e ? e.name : "—") + '</div><div class="mt-eq__r">' + esc(e ? e.ref : "") + "</div></td>" +
+        '<td><div class="mt-eq__n">' + esc(e ? e.name : "–") + '</div><div class="mt-eq__r">' + esc(e ? e.ref : "") + "</div></td>" +
         '<td class="mt-num">' + r.qty + "</td>" +
         "<td>" + badge(meta.cls, meta.label) + "</td>" +
         '<td class="mt-hide-md" style="color:var(--mt-mut)">' + esc(r.reason) + "</td>" +
@@ -1026,7 +1026,7 @@ import { serializeCSV } from "./csv.js";
         "</div></td></tr>";
     }).join("");
 
-    return pageHead("bi-wrench-adjustable", "RMA — matériel défaillant",
+    return pageHead("bi-wrench-adjustable", "RMA · matériel défaillant",
       "Suivi des retours en réparation / remplacement du projet <b>" + esc(currentProject().name) + "</b>",
       '<button class="mt-btn mt-btn--primary" data-act="rma-new"><i class="bi bi-plus-lg"></i> <span class="mt-hide-sm">Déclarer un défaut</span></button>') +
       '<div class="mt-stack">' +
@@ -1279,7 +1279,7 @@ import { serializeCSV } from "./csv.js";
     modalShell(
       (isOut ? '<i class="bi bi-arrow-up-right" style="color:var(--mt-warning)"></i> Retirer du stock'
              : '<i class="bi bi-arrow-down-right" style="color:var(--mt-success)"></i> Restituer au stock'),
-      esc(eq.name) + " · " + esc(eq.ref) + " — projet " + esc(currentProject().name),
+      esc(eq.name) + " · " + esc(eq.ref) + " · projet " + esc(currentProject().name),
       '<div class="mt-kv"><span>Stock actuel</span><b>' + qtyOf(eq) + " unité(s)</b></div>" +
       '<div class="mt-kv"><span>Seuil d\'alerte</span><b>' + minOf(eq) + "</b></div>" +
       '<div class="mt-field"><label>Quantité</label><input class="mt-input" type="number" id="mt-qty" min="1" max="' + max + '" value="1" /></div>' +
@@ -1320,7 +1320,7 @@ import { serializeCSV } from "./csv.js";
   function eqOptions(selected) {
     return S.equipments.map(function (e) {
       return '<option value="' + e.id + '"' + (e.id === selected ? " selected" : "") + ">" +
-        esc(e.ref + " — " + e.name) + " (" + e.stock[S.project].q + " dispo)</option>";
+        esc(e.ref + " · " + e.name) + " (" + e.stock[S.project].q + " dispo)</option>";
     }).join("");
   }
 
@@ -1373,7 +1373,7 @@ import { serializeCSV } from "./csv.js";
         S = buildState();
         S.theme = keepUi.theme; S.collapsed = keepUi.collapsed; S.full = keepUi.full; S.view = keepUi.view;
         render();
-        toast("Démo réinitialisée — jeu de données d'origine restauré", "info");
+        toast("Démo réinitialisée : jeu de données d'origine restauré", "info");
         break;
 
       case "user":
@@ -1383,7 +1383,7 @@ import { serializeCSV } from "./csv.js";
           '<div class="mt-kv"><span>Projets accessibles</span><b>Projet Alpha · Projet Beta</b></div>' +
           '<div class="mt-note"><i class="bi bi-shield-lock"></i><div>Dans <b>SysTrack</b>, la connexion passe par <b>Logto (OIDC)</b> : ' +
             "redirection SSO, jeton d'accès vérifié côté serveur et rapprochement avec un compte local. " +
-            "Trois rôles cohabitent — <b>ADMIN</b>, <b>MANAGER</b>, <b>USER</b> — et un compte USER ne voit " +
+            "Trois rôles cohabitent (<b>ADMIN</b>, <b>MANAGER</b>, <b>USER</b>) et un compte USER ne voit " +
             "que les projets auxquels il est rattaché.</div></div>",
           '<button class="mt-btn mt-btn--primary" data-act="modal-close">Compris</button>');
         break;
@@ -1442,7 +1442,7 @@ import { serializeCSV } from "./csv.js";
       case "eq-detail": equipmentDialog(eq); break;
 
       case "qr":
-        modalShell('<i class="bi bi-qr-code"></i> QR code — ' + esc(eq.ref), esc(eq.name),
+        modalShell('<i class="bi bi-qr-code"></i> QR code · ' + esc(eq.ref), esc(eq.name),
           '<div class="mt-qr">' + qrSVG(eq.ref + "|" + eq.id, 200) +
             '<span style="font-family:var(--mt-mono);font-size:.75rem">' + esc(eq.ref) + "</span></div>" +
           '<div class="mt-note"><i class="bi bi-camera"></i><div>SysTrack génère un <b>QR code</b> et un <b>code-barres</b> par équipement, ' +
@@ -1455,7 +1455,7 @@ import { serializeCSV } from "./csv.js";
         var pool = S.equipments.filter(function (e) { return e.stock[S.project].q > 0; });
         if (!pool.length) { toast("Aucun équipement disponible à scanner", "err"); break; }
         var picked = pool[Math.floor(Math.random() * pool.length)];
-        toast('<b>Code scanné :</b> ' + esc(picked.ref) + " — fiche ouverte", "info");
+        toast('<b>Code scanné :</b> ' + esc(picked.ref) + " · fiche ouverte", "info");
         equipmentDialog(picked);
         break;
 
@@ -1545,7 +1545,7 @@ import { serializeCSV } from "./csv.js";
         if (mode === "WITHDRAWAL" && n > qtyOf(eq)) { toast("Stock insuffisant (" + qtyOf(eq) + " disponible)", "err"); break; }
         applyStock(eq, mode === "WITHDRAWAL" ? -n : n, mode, reason);
         logAudit(mode === "WITHDRAWAL" ? "WITHDRAWAL" : "RETURN",
-          (mode === "WITHDRAWAL" ? "Retrait de " : "Retour de ") + n + " × " + eq.ref + " — " + reason);
+          (mode === "WITHDRAWAL" ? "Retrait de " : "Retour de ") + n + " × " + eq.ref + " · " + reason);
         closeModal();
         rerender(true);
         toast((mode === "WITHDRAWAL" ? "Retrait" : "Retour") + " enregistré : <b>" + n + " × " + esc(eq.ref) + "</b>", "ok");
@@ -1589,7 +1589,7 @@ import { serializeCSV } from "./csv.js";
         if (!cLines.length) break;
         openCart(false);
         modalShell('<i class="bi bi-check2-circle"></i> Valider le retrait',
-          cLines.length + " ligne(s) · " + cLines.reduce(function (a, c) { return a + c.qty; }, 0) + " unité(s) — projet " + esc(currentProject().name),
+          cLines.length + " ligne(s) · " + cLines.reduce(function (a, c) { return a + c.qty; }, 0) + " unité(s) · projet " + esc(currentProject().name),
           '<div class="mt-tablewrap"><table class="mt-table"><thead><tr><th>Article</th><th>Qté</th><th>Stock après</th></tr></thead><tbody>' +
             cLines.map(function (c) {
               var e = byId(S.equipments, c.eqId);
@@ -1598,7 +1598,7 @@ import { serializeCSV } from "./csv.js";
                 '<td class="mt-num">' + c.qty + "</td>" +
                 '<td class="mt-num" style="color:' + (after <= e.stock[S.project].min ? "var(--mt-warning)" : "var(--mt-fg)") + '">' + after + "</td></tr>";
             }).join("") + "</tbody></table></div>" +
-          '<div class="mt-field"><label>Destinataire</label><input class="mt-input" id="mt-dest" value="Équipe déploiement — site de Pontoise" /></div>' +
+          '<div class="mt-field"><label>Destinataire</label><input class="mt-input" id="mt-dest" value="Équipe déploiement, site de Pontoise" /></div>' +
           '<div class="mt-field"><label>Motif</label><input class="mt-input" id="mt-motif" value="Déploiement poste utilisateur" /></div>' +
           '<div class="mt-note mt-note--warn"><i class="bi bi-file-earmark-excel"></i><div>' +
             "<b>Dans SysTrack</b>, cette validation génère en plus un <b>Bon de Livraison Excel</b> conforme au modèle de " +
@@ -1610,16 +1610,16 @@ import { serializeCSV } from "./csv.js";
         break;
 
       case "cart-confirm":
-        var dest = (root.querySelector("#mt-dest") || {}).value || "—";
+        var dest = (root.querySelector("#mt-dest") || {}).value || "–";
         var motif = (root.querySelector("#mt-motif") || {}).value || "Retrait";
         var lines = S.cart.filter(function (c) { return c.project === S.project; });
         var units = 0;
         lines.forEach(function (c) {
           var e = byId(S.equipments, c.eqId);
           var take = Math.min(c.qty, e.stock[S.project].q);
-          if (take > 0) { applyStock(e, -take, "WITHDRAWAL", motif + " — " + dest); units += take; }
+          if (take > 0) { applyStock(e, -take, "WITHDRAWAL", motif + " · " + dest); units += take; }
         });
-        logAudit("WITHDRAWAL", "Validation du panier : " + lines.length + " ligne(s), " + units + " unité(s) — " + dest);
+        logAudit("WITHDRAWAL", "Validation du panier : " + lines.length + " ligne(s), " + units + " unité(s) · " + dest);
         S.cart = S.cart.filter(function (c) { return c.project !== S.project; });
         closeModal();
         render();
@@ -1750,9 +1750,9 @@ import { serializeCSV } from "./csv.js";
             }
           });
           p.status = "TERMINEE";
-          logAudit("PREPARATION", "Préparation " + p.number + " clôturée — " + total + " unité(s) sorties du stock");
+          logAudit("PREPARATION", "Préparation " + p.number + " clôturée · " + total + " unité(s) sorties du stock");
           rerender(true);
-          toast("<b>" + esc(p.number) + "</b> clôturée — " + total + " unité(s) sorties", "ok");
+          toast("<b>" + esc(p.number) + "</b> clôturée · " + total + " unité(s) sorties", "ok");
           setTimeout(function () { toast("Le bon de retrait Excel n'est pas généré dans la démo", "info"); }, 700);
         })();
         break;
@@ -1768,7 +1768,7 @@ import { serializeCSV } from "./csv.js";
           renderCart();
           openCart(true);
           logAudit("CREATE", "Kit « " + k.name + " » déplié dans le panier (" + added + " ligne(s))");
-          toast("Kit <b>" + esc(k.name) + "</b> déplié — " + added + " ligne(s) au panier" + (failed ? ", " + failed + " indisponible(s)" : ""), failed ? "info" : "ok");
+          toast("Kit <b>" + esc(k.name) + "</b> déplié · " + added + " ligne(s) au panier" + (failed ? ", " + failed + " indisponible(s)" : ""), failed ? "info" : "ok");
         })();
         break;
 
@@ -1845,12 +1845,12 @@ import { serializeCSV } from "./csv.js";
             eqId: eqid, qty: n3, status: "SIGNALE", reason: why, createdAt: new Date() };
           S.rmas.unshift(r);
           e.stock[S.project].q -= n3;
-          addMovement("RMA_OUT", eqid, n3, "Ticket " + r.number + " — " + why);
-          logAudit("RMA", "Ticket " + r.number + " ouvert sur " + e.ref + " (" + n3 + " unité(s)) — " + why);
+          addMovement("RMA_OUT", eqid, n3, "Ticket " + r.number + " · " + why);
+          logAudit("RMA", "Ticket " + r.number + " ouvert sur " + e.ref + " (" + n3 + " unité(s)) · " + why);
           closeModal();
           S.view = "rma";
           render();
-          toast("Ticket <b>" + esc(r.number) + "</b> créé — matériel sorti du stock", "ok");
+          toast("Ticket <b>" + esc(r.number) + "</b> créé · matériel sorti du stock", "ok");
         })();
         break;
 
@@ -1862,8 +1862,8 @@ import { serializeCSV } from "./csv.js";
           if (to === "RESTITUE") {
             e.stock[r.project].q += r.qty;
             addMovement("RMA_IN", r.eqId, r.qty, "Restitution du ticket " + r.number);
-            logAudit("RMA", "Ticket " + r.number + " restitué — " + r.qty + " unité(s) réintégrée(s)");
-            toast("<b>" + esc(r.number) + "</b> restitué — " + r.qty + " unité(s) réintégrée(s)", "ok");
+            logAudit("RMA", "Ticket " + r.number + " restitué · " + r.qty + " unité(s) réintégrée(s)");
+            toast("<b>" + esc(r.number) + "</b> restitué · " + r.qty + " unité(s) réintégrée(s)", "ok");
           } else {
             logAudit("RMA", "Ticket " + r.number + " envoyé au SAV");
             toast("<b>" + esc(r.number) + "</b> envoyé au SAV", "info");

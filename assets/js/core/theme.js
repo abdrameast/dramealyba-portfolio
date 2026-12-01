@@ -1,5 +1,5 @@
 /* =====================================================================
-   Aly-Ba Dramé — Thème clair / sombre (module ES)
+   Aly-Ba Dramé · Thème clair / sombre (module ES)
    Sombre par défaut, prefers-color-scheme comme valeur initiale, choix
    mémorisé (localStorage, dans un try/catch : navigation privée, quota).
    La classe .dark / .light posée sur <html> re-thème les jetons de

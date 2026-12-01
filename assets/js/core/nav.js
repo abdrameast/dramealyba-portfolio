@@ -1,5 +1,5 @@
 /* =====================================================================
-   Aly-Ba Dramé — Habillage commun : nav, horloge, thème, menu (module ES)
+   Aly-Ba Dramé · Habillage commun : nav, horloge, thème, menu (module ES)
    Points d'accroche conservés : #nav (.scrolled), #burger, #menu (.open).
 
    - Nav : barre transparente en haut de page, pilule de verre au-delà de
@@ -38,7 +38,7 @@ function syncNavTheme() {
   if (!nav) return;
   if (menuOpen) applyTheme(nav, inverse(getTheme()));
   // Section qui suit le thème global : aucune classe, la nav hérite des jetons de
-  // <html> (y compris prefers-color-scheme) — pas de flash au chargement.
+  // <html> (y compris prefers-color-scheme) : pas de flash au chargement.
   else if (sectionTheme === "auto") nav.classList.remove("dark", "light");
   else applyTheme(nav, sectionTheme);
 }

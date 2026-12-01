@@ -1,5 +1,5 @@
 /* =====================================================================
-   Aly-Ba Dramé — Hero 3D
+   Aly-Ba Dramé · Hero 3D
    Nœud torique éditorial (Three.js), ré-éclairé selon le thème :
    - sombre : matière noire brillante, liseré persimmon ;
    - clair : persimmon d'origine, éclairage studio doux.

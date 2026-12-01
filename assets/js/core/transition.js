@@ -1,5 +1,5 @@
 /* =====================================================================
-   Aly-Ba Dramé — Transitions entre pages (module ES)
+   Aly-Ba Dramé · Transitions entre pages (module ES)
    1. View Transitions cross-document (CSS : @view-transition, motion.css) :
       le navigateur anime le visuel partagé (.vt-<projet>) d'une page à
       l'autre. Ce module mémorise seulement l'arrivée, pour que la page

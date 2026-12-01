@@ -1,5 +1,5 @@
 /* =====================================================================
-   Aly-Ba Dramé — Pages projets (module ES)
+   Aly-Ba Dramé · Pages projets (module ES)
    Révélations · MaskReveal du visuel héros et des médias · titres en
    lignes · galerie fenêtrée · progression · retour en haut ·
    transitions entre pages.

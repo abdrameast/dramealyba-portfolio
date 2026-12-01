@@ -1,5 +1,5 @@
 /* =====================================================================
-   Aly-Ba Dramé — Mouvement partagé (module ES)
+   Aly-Ba Dramé · Mouvement partagé (module ES)
    Jetons (EASE, DUR, reduced, isTouch, d) et primitives d'animation :
    - revealBlocks() : montée des blocs [data-reveal] ;
    - maskReveal() / initMasks() : révélation au clip-path [data-mask] ;

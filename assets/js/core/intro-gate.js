@@ -1,5 +1,5 @@
 /* =====================================================================
-   Aly-Ba Dramé — Décision de l'intro (script classique, synchrone)
+   Aly-Ba Dramé · Décision de l'intro (script classique, synchrone)
    Seul script non différé du site, chargé dans le <head> de l'accueil :
    la décision doit précéder le premier rendu, sinon la page s'afficherait
    un instant avant d'être recouverte. Il pose html.intro-play quand l'intro

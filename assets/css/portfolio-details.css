@@ -1,5 +1,5 @@
 /* =====================================================================
-   Aly-Ba Dramé — Pages projets : gabarit commun (phase 6)
+   Aly-Ba Dramé · Pages projets : gabarit commun (phase 6)
    Chargé après portfolio.css (base, habillage, composants partagés).
    Ordre : titre serif géant → méta Type / Contexte / Stack → visuel
    héros plein cadre (point d'arrivée des transitions) → introduction →
@@ -9,7 +9,7 @@
 
    Règle critique : aucun transform, clip-path, filter, perspective,
    will-change ni z-index sur .demo-band / .demo-wrap / .demo-stage
-   (ancêtres de #minitrack-app) — test de caractérisation.
+   (ancêtres de #minitrack-app), vérifié par un test de caractérisation.
    ===================================================================== */
 
 /* ------------------------------------------------------------------ */

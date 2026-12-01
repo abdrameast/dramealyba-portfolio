@@ -1,5 +1,5 @@
 /* =====================================================================
-   Aly-Ba Dramé — Intro du premier chargement (module ES)
+   Aly-Ba Dramé · Intro du premier chargement (module ES)
    Fond inversé, fenêtre centrée sur le hero 3D, fragments de texte qui
    sautent entre les coins d'une grille invisible, puis la fenêtre s'ouvre
    en plein écran et devient le hero (1,8 s en tout).

@@ -235,6 +235,20 @@ test("chaque ancre locale mène à un id existant (y compris entre pages)", asyn
   assert.match(await page(PAGES.home), /href="portfolio-details-systrack\.html#minitrack"/);
 });
 
+test("aucun tiret cadratin dans le site publié (pages, scripts, styles, hors bibliothèques)", async () => {
+  const files = [...Object.values(PAGES)];
+  for (const dir of ["assets/js", "assets/js/core", "assets/css"]) {
+    for (const entry of await readdir(path.join(dist, dir), { withFileTypes: true })) {
+      if (entry.isFile() && /\.(js|css)$/.test(entry.name)) files.push(`${dir}/${entry.name}`);
+    }
+  }
+  for (const file of files) {
+    const text = await readFile(path.join(dist, file), "utf8");
+    const line = text.split("\n").findIndex((l) => l.includes("—"));
+    assert.equal(line, -1, `tiret cadratin dans ${file}, ligne ${line + 1}`);
+  }
+});
+
 test("les images affichées sont en WebP, dimensionnées, et leurs variantes existent", async () => {
   for (const name of Object.values(PAGES)) {
     for (const img of tags(await page(name)).filter((t) => t.tag === "img")) {

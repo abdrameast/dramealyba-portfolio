@@ -1,5 +1,5 @@
 /* =====================================================================
-   Aly-Ba Dramé — Portfolio : base, habillage commun et accueil
+   Aly-Ba Dramé · Portfolio : base, habillage commun et accueil
    Canvas éditorial sombre par défaut, thème clair en option (tokens.css).
    Les composants ne codent aucune couleur de thème en dur : ils lisent
    --bg, --text-*, --border-*, --button-bg, --glass-bg.
@@ -578,7 +578,7 @@ html.menu-open { overflow: hidden; }
 .scroll-top:hover { background: var(--accent); color: #fff; }
 
 /* ------------------------------------------------------------------ */
-/*  Sections : en-tête « 01 À propos ——— » et grand titre serif        */
+/*  Sections : en-tête « 01 À propos » suivi d'un filet, grand titre serif */
 /* ------------------------------------------------------------------ */
 .section { padding-block: var(--vertical-gutter); }
 .eyebrow {
@@ -1225,7 +1225,8 @@ html:not(.js) .parcours__tabs { display: none; }          /* sans JS : les deux 
   line-height: 1.02;
   letter-spacing: -0.03em;
 }
-.contact__rule { color: var(--accent); }
+/* Filet d'accent après « Travaillons ensemble » (trait CSS, pas de caractère). */
+.contact__rule { display: inline-block; width: 1.4em; height: 0.06em; margin-left: 0.12em; vertical-align: 0.32em; background: var(--accent); }
 .contact__grid { display: grid; gap: 3rem; margin-top: 4rem; }
 .contact__title {
   font-family: var(--font-display);
