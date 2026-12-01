@@ -331,9 +331,9 @@ Libellés accessibles « PDF · 77 Ko ». Jamais d'`<iframe>`, d'`<object>` ni d
 | R3 | Flip (réagencement des filtres) | **Pas de Flip** : il faudrait vendoriser un plugin de plus. Transition CSS à la place. |
 | R4 | View Transitions | Chromium et Safari récent uniquement ; repli maison ailleurs. Aucune incidence sur la CSP (CSS pur + script externe). |
 | R5 | Pylote n'a pas de page projet | La pilule mène à sa ligne dans `#projects`. Pas de transition de page. |
-| R6 | Poids des images | `PythonCameraLogo.png` (1,4 Mo) est chargée sur l'accueil. `LogoERP.png` et `LogoBORNE.png` (1,3 Mo chacune), `hero-bg.*`, `profile-img.jpg` et `systrack-logo.svg` sont **publiées sans être utilisées**. Proposition : conversion WebP, faite une fois avec le navigateur headless (aucune dépendance), et retrait des inutilisées de `assets/img` si tu es d'accord. |
+| R6 | Poids des images | `PythonCameraLogo.png` (1,4 Mo) est chargée sur l'accueil. `LogoERP.png` et `LogoBORNE.png` (1,3 Mo chacune), `hero-bg.*`, `profile-img.jpg` et `systrack-logo.svg` sont **publiées sans être utilisées**. Proposition : conversion WebP, faite une fois avec le navigateur headless (aucune dépendance), et retrait des inutilisées de `assets/img` si tu es d'accord. **Phase 9** : images affichées converties en WebP (480, 960 et jusqu'à 1920 px, `srcset`), favicon 64 px ; les PNG d'origine et les images inutilisées restent publiés mais ne sont plus chargés. Leur retrait du dépôt attend ton accord. |
 | R7 | Capture Askills « administration » (`books-1.png`) | Elle affiche des noms et des adresses `@assystem.com`. S'ils sont fictifs, aucun souci ; sinon, il faudrait la flouter. |
-| R8 | `og:image` 1200 × 630 et `theme-color` | Une image dédiée est à produire (phase 9). |
+| R8 | `og:image` 1200 × 630 et `theme-color` | ✅ Phase 9 : une image par page, capturée depuis le haut de la page (`assets/img/og/`), en URL absolue sur le domaine Vercel ; `theme-color` sombre et clair. |
 | R9 | Thème sombre par défaut et MiniTrack | La démo garde son `data-theme="dark"` et ses jetons `--mt-*`. Aucun jeton du site ne s'appelle `--mt-*`, et réciproquement. Seul `--line` est partagé (alias conservé). |
 
 ---
@@ -350,4 +350,38 @@ Libellés accessibles « PDF · 77 Ko ». Jamais d'`<iframe>`, d'`<object>` ni d
 | 6. Projets ✅ | 4 pages, `portfolio-details.css` (réécrit), `portfolio-details.js`, `core/transition.js`, `core/nav.js`, `motion.css`, `tokens.css`, `index.html` (transitions) ; `portfolio-legacy.css` supprimé | A3, A15 (galerie) | Gabarit, galeries, transitions et repli |
 | 7. SysTrack ✅ | Cadre `.demo-*` et façade (`portfolio-details-systrack.html`, `portfolio-details.css`, `portfolio-details.js`), `minitrack.css` (`/* mobile */`), les 5 pages (`viewport-fit=cover`) | A5 (MiniTrack), A17, viewport de A14 | Checklist MiniTrack complète, desktop et mobile |
 | 8. Intro ✅ | `index.html`, `core/intro-gate.js`, `core/intro.js`, `motion.css`, `portfolio.js` | — | ≤ 2 s (1,74 s mesurées), une fois par session |
-| 9. Finitions | Partout | A11 (lien d'évitement), A14 | Lighthouse mobile : Perf ≥ 85, A11y ≥ 95, CLS < 0,05, LCP < 2,5 s ; vrais appareils |
+| 9. Finitions ✅ | Les 5 pages, `tokens.css`, `portfolio.css`, `portfolio-details.css`, `minitrack.css` (focus), `motion.css` (intro), `core/nav.js`, `core/theme.js`, `assets/img/` (WebP, `og/`, favicon), `robots.txt`, `sitemap.xml`, `build.mjs`, `preview.mjs` | A11, A14 | Accessibilité et SEO sans point restant ; CLS ≈ 0 ; perf mobile : voir section 12 (accueil et SysTrack sous 85) ; vrais appareils et Lighthouse officiel à faire |
+
+---
+
+## 12. Finitions (phase 9)
+
+**Livré**
+- **Accessibilité** : lien « Aller au contenu » sur les 5 pages (fin de A11), vignettes de galerie nommées, plus de niveau de titre sauté (h5 → h4 dans la pile technique), « Retour en haut » vers `#top`, contrastes AA (séparateurs du fil d'Ariane, libellés des pilules, texte sombre sur « Lancer la démo »), anneau de focus du sélecteur de projet MiniTrack (`minitrack.css`, CSS seul). Audit maison sur les 5 pages, à 1440 et 390 px : noms accessibles, contrastes, focus visible au clavier (105 arrêts dans la démo), titres, `aria-*` orphelins, cibles ≥ 24 px. Plus aucun point.
+- **SEO (A14)** : bloc de partage commun (URL canonique, `og:*` en URL absolues, `twitter:card`), `keywords` partout, une image de partage 1200 × 630 par page, `theme-color` sombre et clair (suivi par `core/theme.js`), `robots.txt` et `sitemap.xml`.
+- **CLS** : faces de repli ajustées pour Fraunces, Inter et Space Mono (`tokens.css`). Avant, la permutation des polices décalait le premier écran jusqu'à 181 px, pour un CLS de 0,25 à 0,34 sur desktop. Après, aucun bloc ne bouge. L'intro s'anime désormais par transformations (plus de CLS non plus).
+- **Poids** : images en WebP avec `srcset` ; Askills passe de 1 080 Ko à 316 Ko au chargement, ERP de 435 à 307 Ko, Borne de 609 à 366 Ko. Favicon : 45 → 3 Ko.
+- **Firefox 161** : menu, formulaire, galerie, MiniTrack (plein écran, façade), intro et transition de repli vérifiés, console sans erreur (script BiDi hors dépôt).
+
+**Mesures** (approximation de Lighthouse : 4G lente et processeur ×4 appliqués par DevTools, sans indice de vitesse ; la note exacte viendra du Lighthouse officiel)
+
+| Page | Mobile | Desktop | Remarque |
+|---|---|---|---|
+| Accueil | ~70 · LCP 2,3 s · CLS 0 · TBT 1,45 s | ~82 · LCP 2,4 s (intro) · CLS 0 | Blocage : GSAP/ScrollTrigger, première mise en forme du texte, Three.js |
+| Askills | ~90 · LCP 2,1 s · CLS 0 | ~100 | |
+| AutoManage ERP | ~87 · LCP 2,1 s · CLS 0 | ~100 | |
+| Borne | ~89 · LCP 2,1 s · CLS 0 | ~100 | |
+| SysTrack | ~73 · LCP 2,4 s · CLS 0 | ~100 | Blocage : montage de MiniTrack au chargement |
+
+**Compromis**
+- **Intro et LCP desktop** : l'intro (1,8 s, demandée par la spec) retarde par nature l'affichage du titre ; le LCP desktop de l'accueil reste vers 2,4 s au premier chargement de la session.
+- **Temps de blocage mobile** : sans Three.js, l'accueil reste vers 74 ; sans MiniTrack, SysTrack vers 75. Le reste vient du socle d'animation commun et de la mise en forme du texte. Atteindre 85 sur ces deux pages demande l'une des options ci-dessous.
+
+**Options proposées (non faites, à arbitrer)**
+1. MiniTrack monté à l'approche de la démo (`IntersectionObserver`) plutôt qu'au chargement : `minitrack.js` inchangé, chargé par `portfolio-details.js`.
+2. Three.js en version minifiée (`three.module.min.js`, même version 0.160.0) : téléchargement et nouvelle empreinte SHA-256 dans le manifeste, donc ton accord.
+3. Sur téléphone, nœud 3D remplacé par son repli CSS : changement de design.
+4. Polices auto-hébergées et réduites aux axes utilisés (SOFT et WONK sont toujours à 0) : téléchargement des fichiers, rendu à vérifier.
+5. Retrait du dépôt des 22 images qui ne sont plus chargées : les 15 PNG remplacés par leur WebP (captures, portrait, logo Askills, ancien favicon) et les images jamais utilisées (`LogoERP.png`, `LogoBORNE.png`, `PythonCameraLogo.png`, `hero-bg.jpg`, `hero-bg.png`, `profile-img.jpg`, `systrack-icon.svg`). Elles sont publiées sans être chargées (environ 6 Mo).
+
+**Reste manuel** : voir `docs/CHECKLIST-FINALE.md`.
