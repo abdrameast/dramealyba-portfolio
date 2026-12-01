@@ -240,7 +240,7 @@ test("chaque ancre locale mène à un id existant (y compris entre pages)", asyn
   assert.match(await page(PAGES.home), /href="portfolio-details-systrack\.html#minitrack"/);
 });
 
-test("le verre liquide de la nav reste un calque décoratif chargé à la demande", async () => {
+test("le verre liquide de la nav reste un calque décoratif, sans capture de la page", async () => {
   for (const name of Object.values(PAGES)) {
     const list = tags(await page(name));
     const inner = byClass(list, "nav__inner")[0];
@@ -248,13 +248,17 @@ test("le verre liquide de la nav reste un calque décoratif chargé à la demand
     assert.equal(glass.length, 1, `un calque .nav__glass sur ${name}`);
     assert.equal(glass[0].attrs["aria-hidden"], "true", `.nav__glass aria-hidden sur ${name}`);
     assert.ok(glass[0].index > inner.index, `.nav__glass dans la pilule sur ${name}`);
-    assert.ok(!list.some((t) => t.tag === "script" && /liquidGL/.test(t.attrs.src || "")), `liquidGL jamais chargé d'emblée sur ${name}`);
+    assert.ok(list.some((t) => t.tag === "main" && t.attrs.id === "contenu"), `<main id="contenu"> (lu par le verre sous Firefox) sur ${name}`);
+    assert.ok(list.some((t) => t.tag === "footer" && t.attrs.id === "footer"), `<footer id="footer"> sur ${name}`);
   }
   const glassJs = await readFile(path.join(dist, "assets/js/core/glass.js"), "utf8");
-  assert.match(glassJs, /vendor\/liquidgl-3\.0\.0\/liquidGL\.js/, "glass.js charge la copie vendorisée");
-  assert.match(glassJs, /window\.Worker = undefined/, "worker blob: neutralisé (CSP)");
+  assert.match(glassJs, /feDisplacementMap/, "réfraction par filtre SVG");
   assert.match(glassJs, /pointer: fine/, "desktop à pointeur fin seulement");
-  await access(path.join(dist, "assets/vendor/liquidgl-3.0.0/liquidGL.js"));
+  assert.match(glassJs, /prefers-reduced-transparency/, "respect de la transparence réduite");
+  assert.doesNotMatch(glassJs, /liquidGL|captureSnapshot|html2canvas/, "aucune capture de la page");
+  const css = await readFile(path.join(dist, "assets/css/portfolio.css"), "utf8");
+  assert.match(css, /backdrop-filter: url\(#glass-lens\)/, "Chromium : backdrop-filter SVG");
+  assert.match(css, /-moz-element\(#contenu\)/, "Firefox : page peinte en direct");
 });
 
 test("aucun tiret cadratin dans le site publié (pages, scripts, styles, hors bibliothèques)", async () => {
