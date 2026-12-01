@@ -388,7 +388,7 @@ async function checkHome(browser, base, vp) {
     return { before, after, saved, pressed, color, restored: (document.documentElement.classList.contains("dark") ? "dark" : "light") === before };`);
   expect(scope, "bascule de thème : classe de <html>, choix mémorisé, aria-pressed", th.before !== th.after && th.saved === th.after
     && th.pressed === String(th.after === "dark") && th.restored, `${th.before} → ${th.after} (mémorisé : ${th.saved})`);
-  expect(scope, "bascule de thème : theme-color suit le thème choisi", th.color.length === 2 && th.color.every((c) => c === (th.after === "dark" ? "#000000" : "#f3f1ea")), th.color.join(", "));
+  expect(scope, "bascule de thème : theme-color suit le thème choisi", th.color.length === 2 && th.color.every((c) => c === (th.after === "dark" ? "#000000" : "#ffffff")), th.color.join(", "));
   await run(page, `try { localStorage.removeItem("theme"); } catch {} window.scrollTo({ top: 0, behavior: "instant" }); await wait(300); return true;`);
 
   // Onglets Parcours
@@ -433,7 +433,7 @@ async function checkHome(browser, base, vp) {
       blocksNeutral: $$("[data-reveal]").filter((e) => e.getClientRects().length && e.classList.contains("is-revealed")
         && (!/translate|matrix/.test(e.style.transform) || window.gsap?.getTweensOf(e).some((t) => t.scrollTrigger))).length };`);
   expect(scope, "MaskReveal : masques révélés puis neutres (ni clip-path ni transform)", p.masks > 0 && p.neutral === p.masks, `${p.neutral}/${p.masks}`);
-  expect(scope, "titres [data-split] : montée jouée et HTML d'origine restauré", p.splits > 0 && p.lines === 0 && p.restored === p.splits, `${p.restored}/${p.splits} restaurés, ${p.lines} lignes restantes`);
+  expect(scope, "titres [data-split] : HTML d'origine intact, sans découpe", p.splits > 0 && p.lines === 0 && p.restored === p.splits, `${p.restored}/${p.splits} restaurés, ${p.lines} lignes restantes`);
   expect(scope, "blocs [data-reveal] révélés puis neutres", p.blocksNeutral === p.blocks, `${p.blocksNeutral}/${p.blocks}`);
   await overflowCheck(scope, page, vp, "aucun défilement horizontal (après révélations)");
   expect(scope, "bouton retour en haut affiché", s1.top);

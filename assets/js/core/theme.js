@@ -32,7 +32,7 @@ export function getTheme() {
 }
 
 // Couleur de l'interface du navigateur (barre d'adresse mobile) : suit le thème choisi.
-const THEME_COLOR = { dark: "#000000", light: "#f3f1ea" };
+const THEME_COLOR = { dark: "#000000", light: "#ffffff" };
 
 export function setTheme(theme, { persist = true } = {}) {
   const next = theme === "light" ? "light" : "dark";

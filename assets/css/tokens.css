@@ -10,33 +10,16 @@
 
 /* ------------------------------------------------------------------ */
 /*  Replis ajustés des polices web (anti-CLS)                          */
-/*  Le temps que Google Fonts livre Fraunces, Inter et Space Mono       */
+/*  Le temps que Google Fonts livre Inter et Space Mono                */
 /*  (display=swap), le texte s'affiche dans une police locale mise aux  */
 /*  mêmes chasse et hauteurs : la permutation ne recompose plus les     */
 /*  blocs. Valeurs mesurées dans le navigateur (phase 9) : rapport des  */
 /*  largeurs de textes du site, ascendante et descendante de la police  */
-/*  web divisées par ce rapport. Fraunces est calée sur les titres      */
-/*  (opsz 144, graisse 300). Graisse 400 seule : le gras reste          */
+/*  web divisées par ce rapport. Graisse 400 seule : le gras reste      */
 /*  synthétisé, comme sans ces replis. Sans ces polices locales         */
-/*  (Android) : repli suivant de la pile, comme avant.                  */
+/*  (Android) : repli suivant de la pile, comme avant. Les titres       */
+/*  (Helvetica) viennent du système : aucune permutation.               */
 /* ------------------------------------------------------------------ */
-@font-face {
-  font-family: "Fraunces Fallback";
-  src: local("Georgia");
-  size-adjust: 82.43%;
-  ascent-override: 118.89%;
-  descent-override: 31.54%;
-  line-gap-override: 0%;
-}
-@font-face {
-  font-family: "Fraunces Fallback";
-  font-style: italic;
-  src: local("Georgia Italic"), local("Georgia-Italic");
-  size-adjust: 74.33%;
-  ascent-override: 131.84%;
-  descent-override: 34.98%;
-  line-gap-override: 0%;
-}
 @font-face {
   font-family: "Inter Fallback";
   src: local("Arial"), local("ArialMT");
@@ -71,17 +54,18 @@
   --accent: #ff4a1c;
   --accent-soft: rgba(255, 74, 28, 0.16);
 
-  /* Familles (chargées par Google Fonts) */
-  --font-display: "Fraunces", "Fraunces Fallback", Georgia, "Times New Roman", serif;
+  /* Familles. Titres : Helvetica Bold du système (Mac, iPhone), Arial ailleurs ;
+     aucun fichier publié. Texte et étiquettes : Google Fonts. */
+  --font-display: "Helvetica Neue", Helvetica, Arial, "Liberation Sans", sans-serif;
   --font-sans: "Inter", "Inter Fallback", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: "Space Mono", "Space Mono Fallback", ui-monospace, "SFMono-Regular", monospace;
 
   /* Échelle typographique */
   --fs-display: clamp(2.75rem, 7vw, 5.5rem);          /* 44 → 88 px */
-  --lh-display: 1.18;
-  --ls-display: -0.02em;
-  --fvs-display: "opsz" 144, "SOFT" 0, "WONK" 0;
-  --fw-display: 300;
+  --lh-display: 1.04;
+  --ls-display: -0.035em;
+  --fvs-display: normal;
+  --fw-display: 700;
   --fs-phrase: clamp(1.75rem, 4vw, 3.5rem);           /* 28 → 56 px */
   --lh-phrase: 1.21;
   --fs-body: 1rem;                                    /* jamais < 16 px sur mobile */
@@ -151,8 +135,8 @@
   --scheme: light;
   --ok: #16794a;
   --ko: #c2340f;
-  --bg: #f3f1ea;                                      /* papier chaud actuel */
-  --bg-subtle: #ece8de;
+  --bg: #ffffff;                                      /* blanc neutre (plus de fond crème) */
+  --bg-subtle: #f2f2f2;
   --bg-invert: #15141a;
   --text-bold: #15141a;
   --text-regular: #2c2b33;
@@ -162,7 +146,7 @@
   --border-subtle: rgba(21, 20, 26, 0.12);
   --line: rgba(21, 20, 26, 0.12);
   --button-bg: rgba(21, 20, 26, 0.08);
-  --glass-bg: rgba(243, 241, 234, 0.6);
+  --glass-bg: rgba(255, 255, 255, 0.6);
 }
 
 /* Préférence système claire, sans choix mémorisé (aucune classe sur <html>). */
@@ -171,8 +155,8 @@
     --scheme: light;
     --ok: #16794a;
     --ko: #c2340f;
-    --bg: #f3f1ea;
-    --bg-subtle: #ece8de;
+    --bg: #ffffff;
+    --bg-subtle: #f2f2f2;
     --bg-invert: #15141a;
     --text-bold: #15141a;
     --text-regular: #2c2b33;
@@ -182,7 +166,7 @@
     --border-subtle: rgba(21, 20, 26, 0.12);
     --line: rgba(21, 20, 26, 0.12);
     --button-bg: rgba(21, 20, 26, 0.08);
-    --glass-bg: rgba(243, 241, 234, 0.6);
+    --glass-bg: rgba(255, 255, 255, 0.6);
   }
 }
 

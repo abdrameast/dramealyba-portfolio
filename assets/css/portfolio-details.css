@@ -41,7 +41,7 @@
   letter-spacing: -0.03em;
 }
 .pd-hero__lead { max-width: 46rem; margin-top: 1.5rem; font-size: 1.125rem; }
-.pd-hero__lead em { font-style: italic; color: var(--text-bold); }
+.pd-hero__lead em { font-style: normal; color: var(--text-bold); }
 .pd-meta { display: grid; margin: 2.5rem 0 0; border-top: 1px solid var(--border-subtle); }
 .pd-meta > div { display: grid; gap: 0.35rem; padding: 1rem 0; border-bottom: 1px solid var(--border-subtle); }
 .pd-meta dt { font-family: var(--font-mono); font-size: var(--fs-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-subtle); }
@@ -76,24 +76,10 @@
   gap: 1.5rem;
   height: 100%;
   padding: 1.5rem;
-  background: radial-gradient(120% 120% at 20% 0%, #2f69c7 0%, #0d1b3d 55%, #070d1f 100%);
+  background: #0d1b3d;
   color: #fff;
 }
 .pd-mock > img { width: clamp(6rem, 18vw, 10rem); height: auto; }
-.pd-mock__window {
-  width: min(86%, 36rem);
-  padding: 0.9rem;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 0.75rem;
-  background: rgba(255, 255, 255, 0.07);
-}
-.pd-mock__bar { display: flex; align-items: center; gap: 0.35rem; margin-bottom: 0.8rem; font-family: var(--font-mono); font-size: 0.6875rem; color: rgba(255, 255, 255, 0.6); }
-.pd-mock__bar span { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: rgba(255, 255, 255, 0.3); }
-.pd-mock__bar b { margin-left: 0.4rem; font-weight: 400; }
-.pd-mock__kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
-.pd-mock__kpis div { padding: 0.55rem 0.65rem; border-radius: 0.5rem; background: rgba(255, 255, 255, 0.06); }
-.pd-mock__kpis b { display: block; font-size: 1.15rem; font-weight: 600; }
-.pd-mock__kpis span { font-size: 0.6875rem; color: rgba(255, 255, 255, 0.65); }
 
 @media (min-width: 415px) {
   .pd-meta { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--gutter); }
@@ -169,15 +155,6 @@
 
 /* Sections : en-tête collant à gauche, contenu à droite (desktop) */
 .pd-section { display: grid; gap: 1.5rem; padding-block: 3.5rem; border-top: 1px solid var(--border-subtle); }
-.pd-eyebrow {
-  display: block;
-  margin-bottom: 0.75rem;
-  font-family: var(--font-mono);
-  font-size: var(--fs-mono);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--accent);
-}
 .pd-section__title {
   font-family: var(--font-display);
   font-weight: var(--fw-display);
@@ -194,7 +171,6 @@
 
 /* Introduction : grande phrase en Inter */
 .pd-overview { display: grid; gap: 1.25rem; max-width: 56rem; }
-.pd-overview .pd-eyebrow { margin-bottom: 0; }
 .pd-overview h2 {
   font-family: var(--font-display);
   font-weight: var(--fw-display);
@@ -205,19 +181,6 @@
 }
 .pd-lead { font-size: var(--fs-phrase); line-height: var(--lh-phrase); letter-spacing: -0.02em; color: var(--text-bold); }
 .pd-overview p:not(.pd-lead) { max-width: 46rem; }
-
-/* Chiffres et résultats */
-.pd-metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--gutter); border-top: 1px solid var(--border-subtle); }
-.pd-metric { padding: 1.5rem 0; border-bottom: 1px solid var(--border-subtle); }
-.pd-metric__v {
-  font-family: var(--font-display);
-  font-weight: var(--fw-display);
-  font-variation-settings: var(--fvs-display);
-  font-size: clamp(2rem, 4vw, 3.5rem);
-  line-height: 1;
-  color: var(--text-bold);
-}
-.pd-metric__k { margin-top: 0.5rem; font-family: var(--font-mono); font-size: var(--fs-mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-subtle); }
 
 /* Architecture : flux et couches */
 .pd-arch { padding: 1.5rem; border: 1px solid var(--border-subtle); border-radius: 1rem; background: var(--bg-subtle); }
@@ -264,16 +227,6 @@
 .pd-stack h4 { margin-bottom: 0.25rem; font-family: var(--font-mono); font-size: var(--fs-mono); font-weight: 400; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-subtle); }
 .pd-features { display: grid; gap: 1rem; }
 .pd-feature { padding: 1.5rem; border: 1px solid var(--border-subtle); border-radius: 1rem; background: var(--bg-subtle); }
-.pd-feature__icon {
-  display: grid;
-  place-items: center;
-  width: 2.5rem; height: 2.5rem;
-  margin-bottom: 1rem;
-  border-radius: 0.75rem;
-  background: var(--accent-soft);
-  font-size: 1.1rem;
-  color: var(--accent);
-}
 .pd-feature h4,
 .pd-challenge h4 {
   margin-bottom: 0.5rem;
@@ -287,8 +240,7 @@
 .pd-feature p,
 .pd-challenge p { font-size: 0.9375rem; }
 .pd-challenges { border-top: 1px solid var(--border-subtle); }
-.pd-challenge { display: grid; grid-template-columns: 3rem minmax(0, 1fr); gap: 1rem; padding: 1.5rem 0; border-bottom: 1px solid var(--border-subtle); }
-.pd-challenge__n { padding-top: 0.35rem; font-family: var(--font-mono); font-size: var(--fs-mono); color: var(--accent); }
+.pd-challenge { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; padding: 1.5rem 0; border-bottom: 1px solid var(--border-subtle); }
 .pd-techs { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .pd-tech {
   display: inline-flex;
@@ -339,10 +291,8 @@
   .pd-aside { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
 }
 
-/* Révélations (IntersectionObserver, garde html.pd-anim) */
-[data-reveal] { transition: opacity 0.7s var(--ease-out), transform 0.7s var(--ease-out); }
-html.pd-anim [data-reveal] { opacity: 0; transform: translateY(26px); }
-html.pd-anim [data-reveal].in { opacity: 1; transform: none; }
+
+
 
 /* ------------------------------------------------------------------ */
 /*  Projet suivant (pleine largeur, en boucle)                         */
@@ -388,25 +338,7 @@ html.pd-anim [data-reveal].in { opacity: 1; transform: none; }
    la démo. Les décors du cadre, cachés par la démo plein écran, n'ont plus
    besoin de l'isolation à ce moment-là. */
 body.mt-locked .demo-band { isolation: auto; }
-.demo-band::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background-image:
-    linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
-  background-size: 46px 46px;
-  -webkit-mask-image: radial-gradient(ellipse at 50% 0%, #000 0%, transparent 72%);
-  mask-image: radial-gradient(ellipse at 50% 0%, #000 0%, transparent 72%);
-}
-.demo-band::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: radial-gradient(ellipse at 20% 0%, rgba(47, 105, 199, 0.28) 0%, transparent 58%);
-}
+/* Plus de grille ni de halo bleu derrière la démo : fond uni. */
 .demo-wrap {
   max-width: 91.25rem;
   margin: 0 auto;
@@ -423,7 +355,7 @@ body.mt-locked .demo-band { isolation: auto; }
   letter-spacing: -0.02em;
   color: var(--text-bold);
 }
-.demo-head h2 em { font-style: italic; color: var(--accent); }
+
 .demo-tour { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1.25rem; }
 .demo-tour span {
   display: inline-flex;
@@ -521,5 +453,16 @@ body.mt-locked .demo-band { isolation: auto; }
 /*  Mouvement réduit                                                   */
 /* ------------------------------------------------------------------ */
 @media (prefers-reduced-motion: reduce) {
-  html.pd-anim [data-reveal] { opacity: 1 !important; transform: none !important; }
 }
+
+/* ------------------------------------------------------------------ */
+/*  Moins de cartes et de pastilles (retours du 1er décembre)          */
+/* ------------------------------------------------------------------ */
+.pd-feature,
+.pd-card { padding: 1.5rem 0 0; border: 0; border-top: 1px solid var(--border-subtle); border-radius: 0; background: none; }
+.pd-features { row-gap: 2rem; column-gap: 2.5rem; }
+.pd-techs { gap: 0.35rem; }
+.pd-tech { min-height: 0; padding: 0; border: 0; border-radius: 0; font-size: 0.9375rem; }
+.pd-tech:not(:last-child)::after { content: ","; }
+.demo-tour span { padding: 0; border: 0; border-radius: 0; }
+.demo-facade__btn { border-radius: 0.5rem; }

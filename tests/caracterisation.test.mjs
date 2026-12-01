@@ -223,7 +223,7 @@ test("chaque page garde ses métadonnées SEO de base", async () => {
     const sof = jpeg.indexOf(Buffer.from([0xff, 0xc0]));
     assert.ok(sof > 0 && jpeg.readUInt16BE(sof + 7) === 1200 && jpeg.readUInt16BE(sof + 5) === 630, `${image} en 1200 × 630`);
     assert.ok(html.includes('<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />')
-      && html.includes('<meta name="theme-color" content="#f3f1ea" media="(prefers-color-scheme: light)" />'), `theme-color sur ${name}`);
+      && html.includes('<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />'), `theme-color sur ${name}`);
   }
 });
 
