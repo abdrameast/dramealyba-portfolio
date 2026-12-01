@@ -60,7 +60,7 @@ if (dot && ring && !isTouch && !reduced) {
       ringY = mouseY;
       root.classList.add("has-cursor");
     }
-    dot.style.transform = `translate3d(${mouseX}px, ${mouseY}px, 0)`;
+    dot.style.translate = `${mouseX}px ${mouseY}px`;
   }, { passive: true });
 
   document.addEventListener("pointerover", (event) => {
@@ -70,10 +70,13 @@ if (dot && ring && !isTouch && !reduced) {
   });
   document.documentElement.addEventListener("pointerleave", () => setState("HIDDEN"));
 
+  // Position par la propriété translate, jamais par transform : l'anneau porte un
+  // scale (0,4 au repos) et transform se compose sous lui, ce qui réduisait aussi
+  // le déplacement (anneau à 40 % des coordonnées de la souris).
   const loop = () => {
     ringX += (mouseX - ringX) * 0.18;
     ringY += (mouseY - ringY) * 0.18;
-    ring.style.transform = `translate3d(${ringX}px, ${ringY}px, 0)`;
+    ring.style.translate = `${ringX}px ${ringY}px`;
     requestAnimationFrame(loop);
   };
   requestAnimationFrame(loop);

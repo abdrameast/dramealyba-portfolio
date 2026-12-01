@@ -351,6 +351,11 @@ async function checkHome(browser, base, vp) {
     await page.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: brand.x, y: brand.y });
     const c = await run(page, `await wait(300); return { on: document.documentElement.classList.contains("has-cursor"), state: $(".cursor--ring").dataset.state };`);
     expect(scope, "curseur : apparaît au mouvement, état FOCUS sur un lien", c.on && c.state === "FOCUS", `état ${c.state}`);
+    // Anneau centré sur le point (et donc sur la souris) une fois l'interpolation finie, à toute échelle.
+    await page.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 640, y: 520 });
+    const a = await run(page, `await wait(900); const c = (el) => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+      const [rx, ry] = c($(".cursor--ring")), [dx, dy] = c($(".cursor:not(.cursor--ring)")); return { ring: Math.round(Math.hypot(rx - 640, ry - 520)), dot: Math.round(Math.hypot(dx - 640, dy - 520)) };`);
+    expect(scope, "curseur : anneau et point centrés sur la souris", a.ring <= 2 && a.dot <= 2, `écart anneau ${a.ring} px, point ${a.dot} px`);
     await page.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 5, y: vp.height - 5 });
   }
   expect(scope, "messages du formulaire masqués au chargement", s0.msgs.length === 0, s0.msgs.join(", "));
