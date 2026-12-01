@@ -392,7 +392,7 @@ Libellés accessibles « PDF · 77 Ko ». Jamais d'`<iframe>`, d'`<object>` ni d
 
 **Fait**
 - **Hero 3D** : le nœud torique laisse place au monogramme « AD » extrudé en chrome. Les contours viennent du favicon, vectorisé par marching squares (`assets/js/logo-ad.js`) ; les rainures du logo séparent les pièces. Le studio de reflets est généré dans Three.js, sans fichier HDR. Le logo se balance au lieu de tourner, pour rester lisible, et se cale dans l'espace libre du hero, mesuré à chaque redimensionnement. Une image fixe (`logo-ad.webp`) sert de repli sans WebGL et remplit la fenêtre du menu.
-- **Verre liquide** : liquidGL 3.0.0, vendorisé tel quel, réfracte la page sous la pilule de la nav. La lentille vit sur un calque vide, et le contenu de la nav reste cliquable. Il ne tourne que sur desktop, avec un WebGL matériel, à partir de la première interaction.
+- **Verre liquide** : d'abord confié à liquidGL 3.0.0, remplacé ensuite par un filtre SVG en direct (section 14).
 - **Curseur** : l'anneau se recentre. Sa position passait par `transform`, que son `scale` réduisait.
 - **Machine à écrire** : « Étudiant en Licence Informatique » remplace « Étudiant en BTS SIO ».
 - **MiniTrack** : la démo se charge à l'approche, et l'export CSV laisse 60 s au téléchargement (Safari iOS).
@@ -400,9 +400,27 @@ Libellés accessibles « PDF · 77 Ko ». Jamais d'`<iframe>`, d'`<object>` ni d
 - **Typographie** : plus aucun tiret cadratin dans le site, ce que le test vérifie.
 
 **Arbitrages**
-- **CSP inchangée.** liquidGL crée un worker depuis une URL `blob:`, que `script-src 'self'` refuse. Ce worker ne sert qu'aux éléments « dynamiques », dont le site n'a pas besoin : `Worker` est masqué le temps de l'initialisation, sans toucher au fichier de la bibliothèque.
-- **liquidGL hors téléphone.** L'instantané de toute la page et le rendu continu coûteraient trop au mobile, où le verre CSS reste. Les reflets animés (`specular`) sont coupés : ils imposaient un rendu à chaque image.
 - **Performance desktop de l'accueil.** Elle se situe autour de 67 à 70 en mesure approchée : l'intro retarde le LCP, et la construction du logo chromé bloque environ 300 ms. Les pages projets restent autour de 100.
 
 **Bloqué par une règle**
 - **Page 404 personnalisée** : elle exigerait une sixième page HTML, alors que la règle et le test de sécurité imposent exactement cinq pages dans `dist/`.
+
+---
+
+## 14. Retours du 1er décembre (trois vidéos, Firefox)
+
+**Logo SysTrack étiré pendant la transition.** Firefox n'a pas les View Transitions entre documents : il passe par le calque maison (`.pt-layer`), qui clone le visuel du projet. La règle qui étire les captures plein cadre (`.pt-layer img`) touchait aussi le logo SVG de la maquette, qui gonflait jusqu'à remplir l'écran. Elle exclut désormais les SVG.
+
+**Verre liquide pixélisé et figé.** liquidGL photographie toute la page avec son propre moteur de rendu, puis réfracte cette photo. Trois défauts en découlent :
+- sous WebGPU, la texture plafonne à 8 192 px, et une page de 11 000 px tombe à 72 % de sa définition ;
+- la photo vieillit : les révélations et les titres joués depuis n'y figurent pas, et les images recadrées (`object-fit`) y sortent mal ;
+- chaque nouvelle photo bloque le fil principal 150 à 400 ms.
+
+Le verre est refait sans bibliothèque. Une carte de déplacement, dessinée en canvas à la taille de la pilule, pilote un filtre SVG `feDisplacementMap`, appliqué une fois par canal de couleur : le rouge dévie un peu moins que le bleu, d'où l'aberration chromatique. Le bord ramène le contenu voisin dans la courbe, et le centre reste net.
+- **Chrome et Edge** appliquent ce filtre à l'arrière-plan (`backdrop-filter: url(#glass-lens)`).
+- **Firefox** n'accepte pas de filtre SVG en arrière-plan. La page y est peinte en direct dans le calque (`-moz-element(#contenu)`, `-moz-element(#footer)`), recalée à chaque image sur l'horloge de Lenis, puis filtrée (`filter: url(#glass-lens)`).
+- **Safari** garde le verre CSS (flou), comme le tactile et la préférence « transparence réduite ».
+
+Le calque déborde de 24 px autour de la pilule pour lire le contenu voisin ; `clip-path` le recoupe ensuite en pilule. La carte n'est refaite qu'une fois la pilule stabilisée : la refaire à chaque image de la transition coûtait 70 à 90 ms par image sous Chrome. liquidGL est retiré du dépôt, du build et du manifeste.
+
+**Titres qui apparaissent d'un coup.** `gsap.ticker.lagSmoothing(0)` (réglage de Lenis) laisse GSAP rattraper tout le temps perdu après une pause du fil principal. Quand une photo de liquidGL tombait pendant la montée d'un titre, l'animation sautait à sa fin. Sans photo, plus de pause : sous Firefox, aucune image au-delà de 50 ms pendant tout le défilement de l'accueil, et chaque titre monte en 0,8 s.
