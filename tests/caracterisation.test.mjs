@@ -235,6 +235,23 @@ test("chaque ancre locale mène à un id existant (y compris entre pages)", asyn
   assert.match(await page(PAGES.home), /href="portfolio-details-systrack\.html#minitrack"/);
 });
 
+test("les images affichées sont en WebP, dimensionnées, et leurs variantes existent", async () => {
+  for (const name of Object.values(PAGES)) {
+    for (const img of tags(await page(name)).filter((t) => t.tag === "img")) {
+      const { src, srcset = "" } = img.attrs;
+      if (src.endsWith(".svg")) continue;
+      assert.match(src, /^assets\/img\/.+\.webp$/, `${name} : ${src} en WebP`);
+      assert.ok(Number(img.attrs.width) > 0 && Number(img.attrs.height) > 0, `${name} : ${src} sans width/height`);
+      const files = [src, ...srcset.split(",").map((s) => s.trim().split(/\s+/)[0]).filter(Boolean)];
+      for (const file of files) await access(path.join(dist, file));
+      if (srcset) assert.ok(img.attrs.sizes, `${name} : ${src} a un srcset sans sizes`);
+      // Seuls le visuel héros (prioritaire) et le portrait de l'accueil se chargent sans attendre.
+      if (!("fetchpriority" in img.attrs) && !/profile-img/.test(src)) assert.equal(img.attrs.loading, "lazy", `${name} : ${src} chargée d'emblée`);
+    }
+    assert.match(await page(name), /<link rel="icon" href="assets\/img\/favicon-64\.png"/, `favicon léger sur ${name}`);
+  }
+});
+
 test("chaque page s'ouvre sur un lien d'évitement et garde des noms accessibles", async () => {
   for (const name of Object.values(PAGES)) {
     const html = await page(name);
