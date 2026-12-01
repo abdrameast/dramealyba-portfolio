@@ -286,6 +286,18 @@ Partout ailleurs, `[data-reveal]` passe à la nouvelle implémentation. Les vari
 - Jamais en mouvement réduit.
 - **Mobile : recommandation « rien »**, plutôt que 1 s : le LCP mobile est prioritaire.
 
+**Livré en phase 8**
+- `assets/js/core/intro-gate.js` : petit script classique dans le `<head>` de l'accueil, après les CSS. Il décide avant le premier rendu et pose `html.intro-play` : desktop à pointeur fin d'au moins 768 px, première visite de la session (`sessionStorage`, dans un `try/catch`), ni mouvement réduit, ni ancre dans l'adresse, ni onglet en arrière-plan, ni venue d'une autre page du site. Il rejoue aussi le thème mémorisé, pour que le fond inversé ne change pas de couleur en cours de route.
+- `index.html` : écran `.intro` (`aria-hidden`) en tête de `<body>`, avec la fenêtre et les quatre fragments écrits dans le HTML (« Développeur full-stack », « Paris », « Alternance 2026 », l'heure de Paris mise à jour par `core/nav.js`).
+- `motion.css` : toute l'animation est en CSS, elle part donc dès la première image. La fenêtre est un trou dans le fond inversé (`--bg-invert`) et laisse voir le vrai hero dessous. De 0 à 1,05 s, les fragments sautent entre les coins de l'écran et ceux de la fenêtre. De 1,05 à 1,8 s, la fenêtre s'ouvre en plein écran, et le nœud 3D, parti réduit au centre, grandit et glisse à sa place. Le texte du hero reste voilé jusqu'à l'ouverture.
+- `core/intro.js` : rend l'intro passable au clic, au clavier ou à la molette (fondu de 0,25 s), retire l'écran à la fin et résout `introDone`. `portfolio.js` attend cette promesse pour lancer l'entrée du hero.
+- Filets : sans JS ou en mouvement réduit, `.intro` reste en `display: none`. Si les modules échouent, l'écran se masque seul à 2,3 s et le voile du hero tombe à 2,4 s.
+
+**Arbitrages**
+- **Un script bloquant, minuscule.** Le test « scripts différés » admet désormais une seule exception : `intro-gate.js`, sur l'accueil seulement, dans le `<head>` et sous 2 Ko. Sans lui, la page s'afficherait un instant avant d'être recouverte, et on ne pourrait pas tester `sessionStorage` avant le premier rendu. Coût : une petite requête de plus, téléchargée en parallèle des CSS.
+- **Rien au toucher**, ni sur téléphone ni sur tablette, comme recommandé.
+- **Thème sombre** : le nœud noir brillant reste discret dans la fenêtre, c'est le rendu sombre choisi en phase 5. En thème clair, le nœud persimmon ressort nettement sur le papier.
+
 ---
 
 ## 9. CV (phase 5) : emplacements
@@ -337,5 +349,5 @@ Libellés accessibles « PDF · 77 Ko ». Jamais d'`<iframe>`, d'`<object>` ni d
 | 5. Accueil ✅ | `index.html`, `portfolio.css` (réécrit), `portfolio-legacy.css`, `tokens.css`, `portfolio.js`, `hero3d.js`, `core/nav.js`, `assets/cv/`, `build.mjs`, `preview.mjs`, les 5 pages (CV) | A5 (formulaire), A6, A9, A10, A11, A13, A16 | Test CV vert ; envoi Formspree réel à faire avec ton accord |
 | 6. Projets ✅ | 4 pages, `portfolio-details.css` (réécrit), `portfolio-details.js`, `core/transition.js`, `core/nav.js`, `motion.css`, `tokens.css`, `index.html` (transitions) ; `portfolio-legacy.css` supprimé | A3, A15 (galerie) | Gabarit, galeries, transitions et repli |
 | 7. SysTrack ✅ | Cadre `.demo-*` et façade (`portfolio-details-systrack.html`, `portfolio-details.css`, `portfolio-details.js`), `minitrack.css` (`/* mobile */`), les 5 pages (`viewport-fit=cover`) | A5 (MiniTrack), A17, viewport de A14 | Checklist MiniTrack complète, desktop et mobile |
-| 8. Intro | `index.html`, `core/intro.js`, `motion.css` | — | ≤ 2 s, une fois par session |
+| 8. Intro ✅ | `index.html`, `core/intro-gate.js`, `core/intro.js`, `motion.css`, `portfolio.js` | — | ≤ 2 s (1,74 s mesurées), une fois par session |
 | 9. Finitions | Partout | A11 (lien d'évitement), A14 | Lighthouse mobile : Perf ≥ 85, A11y ≥ 95, CLS < 0,05, LCP < 2,5 s ; vrais appareils |
