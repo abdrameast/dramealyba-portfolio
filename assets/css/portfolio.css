@@ -839,7 +839,6 @@ html.menu-open { overflow: hidden; }
   }
   .preview.is-active .preview__thumb { transform: none; }
   .preview__thumb img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
-  .preview__thumb--mock,
   .preview__thumb--icon {
     display: grid;
     place-items: center;
@@ -847,7 +846,6 @@ html.menu-open { overflow: hidden; }
     gap: 1.25rem;
     background: #0d1b3d;
   }
-  .preview__thumb--mock img { width: 11rem; height: auto; object-fit: contain; }
   .preview__thumb--icon { background: #1a1530; font-size: 4rem; }
   .preview__text { grid-row: 2; margin-top: 1.75rem; }
   .preview__type { font-family: var(--font-mono); font-size: var(--fs-mono); letter-spacing: 0.06em; text-transform: uppercase; color: rgba(255, 255, 255, 0.65); }
@@ -1009,6 +1007,7 @@ html.menu-open { overflow: hidden; }
   background: var(--accent);
   transition: width 1.2s var(--ease-out);
 }
+html.anim .bar__fill { width: 0; }            /* rempli au défilement (portfolio.js) */
 
 @media (min-width: 768px) {
   .skill-row { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); align-items: baseline; column-gap: 2rem; }
@@ -1106,10 +1105,9 @@ html:not(.js) .parcours__tabs { display: none; }          /* sans JS : les deux 
   border-radius: 1rem;
   background: #0d1b3d;
 }
-.feat__stage { position: absolute; inset: 0; display: grid; place-items: center; padding: 1.5rem; color: #fff; }
-.feat__logo { position: absolute; left: 1.5rem; top: 1.5rem; display: grid; gap: 0.4rem; }
-.feat__logo img { width: clamp(6rem, 18vw, 9rem); height: auto; }
-.feat__logo span { font-family: var(--font-mono); font-size: 0.6875rem; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.7; }
+.feat__stage { position: absolute; inset: 0; }
+/* Bannière SysTrack (logo et accroche dans l'image) : elle remplit le cadre. */
+.feat__banner { width: 100%; height: 100%; object-fit: cover; }
 .feat__title {
   margin-top: 0.5rem;
   font-family: var(--font-display);
@@ -1399,7 +1397,5 @@ a.info-row:hover .info-row__v { color: var(--accent); }
 .hero__avail { font-family: var(--font-sans); font-size: var(--fs-label); letter-spacing: 0; text-transform: none; }
 .hero__avail { color: var(--text-regular); }
 .parcours__tabs { padding: 0; border-radius: 0; background: none; }
-/* Projet phare : sans la maquette de tableau de bord, le logo prend le centre. */
-.feat__stage.mask__inner { display: grid; }        /* .mask__inner (motion.css) le repassait en bloc */
-.feat__logo { position: static; justify-items: center; text-align: center; }
-.feat__logo img { width: clamp(8rem, 22vw, 13rem); }
+/* Aperçus : le type passe sous le titre, avec l'air qu'il faut sous les jambages. */
+.preview__title + .preview__type { margin-top: 0.75rem; }

@@ -68,18 +68,10 @@
 .pd-cover .mask__inner { height: 100%; }
 .pd-cover img { width: 100%; height: 100%; object-fit: cover; object-position: top center; }
 
-/* Visuel SysTrack (maquette) : héros et carte « Projet suivant » */
-.pd-mock {
-  display: grid;
-  place-items: center;
-  align-content: center;
-  gap: 1.5rem;
-  height: 100%;
-  padding: 1.5rem;
-  background: #0d1b3d;
-  color: #fff;
-}
-.pd-mock > img { width: clamp(6rem, 18vw, 10rem); height: auto; }
+/* Bannière SysTrack (héros et carte « Projet suivant ») : cadrée au centre,
+   l'accroche reste entière à tous les formats. */
+.pd-cover img.pd-cover__banner,
+.pd-next__visual img.pd-next__banner { object-position: center; }
 
 @media (min-width: 415px) {
   .pd-meta { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--gutter); }

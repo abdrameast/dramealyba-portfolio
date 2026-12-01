@@ -30,6 +30,7 @@
     <link rel="manifest" href="site.webmanifest" />
 
     <!-- Fonts -->
+    <link rel="preload" href="assets/vendor/tex-gyre-heros-2.004/texgyreheros-bold.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300..800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
@@ -160,9 +161,7 @@
         <div class="wrap">
           <figure class="pd-cover vt-systrack" data-mask="angled">
             <div class="mask__inner">
-              <div class="pd-mock" aria-hidden="true">
-              <img src="assets/img/systrack-logo-white.svg" alt="" width="200" height="50" />
-            </div>
+              <img class="pd-cover__banner" src="assets/img/portfolio/systrack-banner-960.webp" srcset="assets/img/portfolio/systrack-banner-480.webp 480w, assets/img/portfolio/systrack-banner-960.webp 960w, assets/img/portfolio/systrack-banner.webp 1600w" sizes="(min-width: 1440px) 1392px, 100vw" alt="SysTrack : ERP, pilotage, performance" fetchpriority="high" width="1600" height="875" decoding="async" />
             </div>
           </figure>
         </div>
