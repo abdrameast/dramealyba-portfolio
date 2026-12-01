@@ -7,7 +7,7 @@
    ScrollTrigger (scripts classiques en defer) sont facultatifs : sans
    eux, tout reste visible.
    ===================================================================== */
-import { reduced, hasGSAP, hasScrollTrigger, maskReveal, initSplits } from "./core/motion.js";
+import { reduced, hasGSAP, maskReveal } from "./core/motion.js";
 import { lenis } from "./core/lenis.js";
 // Habillage commun : nav, horloge, thème, menu overlay (#burger, #menu) et curseur.
 import "./core/nav.js";
@@ -64,27 +64,8 @@ initGlass();
     });
   });
 
-  /* Scroll reveals ------------------------------------------------- */
-  const revealEls = $$("[data-reveal]");
-  if (revealEls.length && animate) {
-    const pending = new Set(revealEls);
-    const reveal = (el) => {
-      el.classList.add("in");
-      pending.delete(el);
-      io.unobserve(el);
-    };
-    const io = new IntersectionObserver(
-      (entries) => entries.forEach((en) => { if (en.isIntersecting) reveal(en.target); }),
-      { threshold: 0.12, rootMargin: "0px 0px -8% 0px" }
-    );
-    // Saut (ancre, retour en haut, touche Fin, défilement très rapide) : un bloc
-    // passé au-dessus de l'écran sans l'avoir croisé n'est jamais signalé par
-    // l'observateur ; il est révélé dès qu'il est dépassé.
-    window.addEventListener("scroll", () => {
-      pending.forEach((el) => { if (el.getBoundingClientRect().top < window.innerHeight * 0.92) reveal(el); });
-    }, { passive: true });
-    revealEls.forEach((el) => io.observe(el));
-  }
+  /* Blocs [data-reveal] : aucune apparition au défilement, visibles d'emblée */
+  $$("[data-reveal]").forEach((el) => el.classList.add("in"));
 
   /* MaskReveal (visuel héros, médias) : une fois, à l'entrée dans l'écran */
   const masks = $$("[data-mask]").filter((el) => !["row", "cross"].includes(el.dataset.mask) && !el.classList.contains("is-revealed"));
@@ -100,12 +81,6 @@ initGlass();
     targets.forEach((el, watched) => mio.observe(watched));
   } else {
     masks.forEach((el) => el.classList.add("is-revealed"));
-  }
-
-  /* Titres montant ligne par ligne (ScrollTrigger requis) ---------- */
-  if (animate && hasScrollTrigger()) {
-    window.gsap.registerPlugin(window.ScrollTrigger);
-    initSplits($$("[data-split]"));
   }
 
   /* MiniTrack chargé à l'approche de la démo -------------------------
