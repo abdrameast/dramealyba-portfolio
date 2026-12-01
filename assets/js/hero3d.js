@@ -85,19 +85,28 @@ function monogram() {
   return geometry;
 }
 
-if (canvas) {
+// Construction de la scène (studio de reflets, extrusion) dans sa propre tâche, hors de
+// l'évaluation du module : DOMContentLoaded ne l'attend pas et la tâche longue est découpée.
+function start() {
   try {
     const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: !isMobile, powerPreference: "high-performance" });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobile ? 1.5 : 2));
+    // WebGL rendu par le processeur (machine virtuelle, pilote bloqué) : rendu allégé,
+    // sans studio de reflets (PMREM), pour ne pas occuper le fil principal.
+    const gl = renderer.getContext();
+    const info = gl.getExtension("WEBGL_debug_renderer_info");
+    const software = /swiftshader|llvmpipe|softpipe|software|basic render/i.test(String(info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)));
+    renderer.setPixelRatio(software ? 1 : Math.min(window.devicePixelRatio, isMobile ? 1.5 : 2));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.05;
 
     const scene = new THREE.Scene();
-    scene.environment = studio(renderer);
+    if (software) scene.add(new THREE.HemisphereLight(0xdfe3ee, 0x2a2a33, 2.2));
+    else scene.environment = studio(renderer);
     const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100);
     camera.position.set(0, 0, 6);
 
-    const mat = new THREE.MeshPhysicalMaterial({ metalness: 1, clearcoat: 0.35, clearcoatRoughness: 0.12 });
+    // Sans reflets à renvoyer (rendu logiciel), un métal pur paraîtrait noir : argent satiné.
+    const mat = new THREE.MeshPhysicalMaterial({ metalness: software ? 0.35 : 1, clearcoat: 0.35, clearcoatRoughness: 0.12 });
     const logo = new THREE.Mesh(monogram(), mat);
     scene.add(logo);
 
@@ -255,3 +264,4 @@ if (canvas) {
     fail();
   }
 }
+if (canvas) setTimeout(start, 0);
