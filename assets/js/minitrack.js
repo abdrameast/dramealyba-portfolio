@@ -1237,7 +1237,9 @@ import { serializeCSV } from "./csv.js";
     var a = document.createElement("a");
     a.href = url; a.download = filename;
     document.body.appendChild(a); a.click();
-    setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 400);
+    // Lien libéré après 60 s : Safari sur iOS peut attendre la confirmation du
+    // téléchargement bien plus que 400 ms, et un lien révoqué fait échouer l'export.
+    setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 60000);
   }
 
   /* =================================================================
