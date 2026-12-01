@@ -132,19 +132,66 @@ if (canvas) {
       if (!frame) renderOnce();
     }
 
+    // Taille et place du logo : sur grand écran, il tient dans l'espace libre entre la
+    // colonne de texte et la liste des projets (mesurées), jamais sous le texte, quel
+    // que soit le format de l'écran ; ailleurs, il occupe le canvas.
     const wide = window.matchMedia("(min-width: 1024px)");
+    const box = logo.geometry.boundingBox || (logo.geometry.computeBoundingBox(), logo.geometry.boundingBox);
+    const logoW = box.max.x - box.min.x, logoH = box.max.y - box.min.y;
+    // Bord droit du contenu réel (un bloc occupe toute sa colonne) : nœuds de texte un par
+    // un, et boîtes des boutons.
+    const right = (selector) => {
+      const el = document.querySelector(selector);
+      if (!el) return 0;
+      let max = 0;
+      for (const child of el.querySelectorAll(".btn, a")) max = Math.max(max, child.getBoundingClientRect().right);
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      const range = document.createRange();
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        if (!node.textContent.trim()) continue;
+        range.selectNodeContents(node);
+        max = Math.max(max, range.getBoundingClientRect().right);
+      }
+      return max;
+    };
+    let baseY = 0;
+    function fit() {
+      const rect = canvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const pxPerUnit = rect.height / (2 * camera.position.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
+      // Zones candidates (pixels d'écran) : le logo prend celle où il est le plus grand.
+      const zones = [{ left: rect.left, right: rect.right, top: rect.top + rect.height * 0.13, bottom: rect.bottom - rect.height * 0.13 }];
+      if (wide.matches) {
+        const textRight = Math.max(...[".hero__title", ".hero__role", ".hero__desc", ".hero__actions"].map(right)) + 32;
+        const work = document.querySelector(".hero__work")?.getBoundingClientRect();
+        const navBottom = (document.getElementById("nav")?.getBoundingClientRect().bottom || 0) + 16;
+        zones.length = 0;
+        // Entre le texte et la liste des projets, sur toute la hauteur…
+        zones.push({ left: textRight, right: work && work.width ? work.left - 32 : rect.right, top: rect.top + rect.height * 0.13, bottom: rect.bottom - rect.height * 0.13 });
+        // … ou à droite du texte, au-dessus des projets (écrans larges mais étroits pour deux colonnes).
+        if (work && work.width) zones.push({ left: textRight, right: rect.right - 24, top: Math.max(rect.top, navBottom), bottom: work.top - 24 });
+      }
+      const scaleFor = (z) => Math.min(1, Math.max(0, z.right - z.left) / (logoW * 1.12 * pxPerUnit), Math.max(0, z.bottom - z.top) / (logoH * 1.1 * pxPerUnit));
+      const zone = zones.reduce((best, z) => (scaleFor(z) > scaleFor(best) ? z : best));
+      logo.scale.setScalar(Math.max(0.2, scaleFor(zone)));
+      logo.position.x = ((zone.left + zone.right) / 2 - (rect.left + rect.width / 2)) / pxPerUnit;
+      baseY = ((rect.top + rect.height / 2) - (zone.top + zone.bottom) / 2) / pxPerUnit;
+      logo.position.y = baseY;
+    }
     function resize() {
-      logo.scale.setScalar(wide.matches ? 0.82 : 1);
       const w = canvas.clientWidth || canvas.offsetWidth || 1;
       const h = canvas.clientHeight || canvas.offsetHeight || 1;
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
+      fit();
       if (!frame) renderOnce();
     }
     wide.addEventListener("change", resize);
     if (window.ResizeObserver) new ResizeObserver(resize).observe(canvas);
     else window.addEventListener("resize", resize);
+    // Les polices web changent la largeur du titre : nouvel ajustement à leur arrivée.
+    document.fonts?.ready.then(() => { fit(); if (!frame) renderOnce(); });
     resize();
 
     // Parallaxe au pointeur
@@ -166,7 +213,7 @@ if (canvas) {
       // Balancement : ± 26° autour de l'axe vertical, léger tangage, flottement.
       logo.rotation.y = Math.sin(t * 0.45) * 0.45 + current.x * 0.35;
       logo.rotation.x = Math.sin(t * 0.32) * 0.1 + current.y * 0.22;
-      logo.position.y = Math.sin(t * 0.8) * 0.08;
+      logo.position.y = baseY + Math.sin(t * 0.8) * 0.08;
       halo.rotation.x = -t * 0.05;
       halo.rotation.y = t * 0.07;
       camera.position.x += (current.x * 0.4 - camera.position.x) * 0.04;
