@@ -8,7 +8,8 @@
      ou en rendu logiciel, le verre CSS reste (coût trop élevé).
    - Sans reflets animés : liquidGL ne redessine qu'au défilement ou au
      redimensionnement, pas à chaque image.
-   - Chargé après la page (et après l'intro), au repos du navigateur.
+   - Chargé après la page (et l'intro), à la première interaction, au repos
+     du navigateur.
    - CSP : liquidGL crée un worker depuis une URL blob:, que script-src
      'self' refuse. Ce worker ne sert qu'aux éléments « dynamiques »,
      inutilisés ici : Worker est masqué le temps de l'initialisation.
@@ -53,10 +54,20 @@ function loadLibrary() {
   });
 }
 
+// Première interaction (souris, molette, clavier, toucher) : le verre ne sert qu'une
+// fois la pilule apparue, au défilement ; une page simplement ouverte n'en paie pas le coût.
+const firstInteraction = () => new Promise((resolve) => {
+  const events = ["pointermove", "wheel", "keydown", "touchstart", "scroll"];
+  const go = () => { events.forEach((type) => window.removeEventListener(type, go)); resolve(); };
+  events.forEach((type) => window.addEventListener(type, go, { passive: true }));
+});
+
 async function start(waitFor) {
   await waitFor;
   await new Promise((resolve) => (document.readyState === "complete" ? resolve() : window.addEventListener("load", resolve, { once: true })));
-  await new Promise((resolve) => ("requestIdleCallback" in window ? requestIdleCallback(resolve, { timeout: 2500 }) : setTimeout(resolve, 600)));
+  await firstInteraction();
+  await new Promise((resolve) => ("requestIdleCallback" in window ? requestIdleCallback(resolve, { timeout: 1500 }) : setTimeout(resolve, 300)));
+  if (!hardwareGL()) return;
   await loadLibrary();
   // L'instantané ne garde que la page : les éléments fixes de l'interface (la nav
   // elle-même, la barre de progression, le curseur…) seraient réfractés en doublons.
@@ -97,7 +108,7 @@ async function start(waitFor) {
 
 /** Lance le verre liquide (une seule fois) ; waitFor : promesse à attendre (fin de l'intro). */
 export function initGlass(waitFor = Promise.resolve()) {
-  if (!layer || !wanted.matches || initGlass.started || !hardwareGL()) return;
+  if (!layer || !wanted.matches || initGlass.started) return;
   initGlass.started = true;
   start(waitFor).catch((error) => console.warn("liquidGL désactivé :", error));
 }
